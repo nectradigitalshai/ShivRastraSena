@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Next.js build output
+web/.next/
+web/out/
+web/.turbo/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Runtime SQLite databases (recreated & seeded automatically via backend/src/seed.js)
+backend/data/*.db
+backend/data/*.db-shm
+backend/data/*.db-wal
+
+# Dynamically uploaded runtime files (keep seed WebP posters)
+backend/uploads/*
+!backend/uploads/*.svg
+!backend/uploads/event-*.webp
+
+# Flutter build & generated files
+mobile_flutter/.dart_tool/
+mobile_flutter/.packages
+mobile_flutter/.flutter-plugins
+mobile_flutter/.flutter-plugins-dependencies
+mobile_flutter/build/
+mobile_flutter/.metadata
+mobile_flutter/ios/Pods/
+mobile_flutter/ios/.symlinks/
+mobile_flutter/android/.gradle/
+mobile_flutter/android/local.properties
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

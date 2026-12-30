@@ -1,0 +1,1342 @@
+================================================================================
+                        SHIV RASHTRA SENA
+       COMPLETE DIGITAL ORGANIZATION MANAGEMENT SYSTEM (SRS v2.0)
+                 MASTER DATABASE SCHEMA DESIGN STRUCTURE
+       Tagline: ONE ORGANIZATION - ONE DIGITAL PLATFORM
+================================================================================
+
+Document File    : SCHEMA_DESIGN.txt
+Version          : 2.0.0
+Database Engines : Production -> PostgreSQL 16+ (3 Physically Isolated Databases
+                                 or Isolated Schemas: srs_core, srs_civic,
+                                 srs_election) + Redis Cache + S3/GCS Object Store
+                   Local/Dev  -> SQLite via Node.js node:sqlite (3 Physically
+                                 Isolated Files: srs_core.db, srs_civic.db,
+                                 srs_election.db)
+Architecture     : Modular, Multi-Tier, RBAC-Scoped, Consent-First, Audit-Ready,
+                   Horizontal Read-Replica Ready (Target: Millions of Members)
+Languages        : Hindi (hi) + English (en) [Extensible i18n JSONB / table]
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+  1. ARCHITECTURAL PRINCIPLES & PHYSICAL DATABASE ISOLATION
+  2. HIGH-LEVEL ENTITY RELATIONSHIP (ER) DIAGRAM (ASCII)
+  3. DATABASE 1: srs_core (ORGANIZATIONAL & MEMBERSHIP DATABASE)
+     3.1  Organizational Hierarchy & Geographic Masters
+     3.2  Authentication, Users, RBAC Roles & Scoped Permissions
+     3.3  Open Registration, OTP, Temporary Membership & Final Membership
+     3.4  Digital ID Cards, Certificates & QR Verification Registry
+     3.5  Positions Master, Seat Allocations, Appointments & Vacancies
+     3.6  Events, Meetings, Member Targeting, RSVPs & QR Attendance
+     3.7  AI Voice Calling System (TRAI / DLT / Consent / DNC Compliant)
+     3.8  WhatsApp Business Automation System (Templates / Interactive Replies)
+     3.9  Central Media Gallery (Single-Upload Multi-Level Auto-Linking)
+     3.10 Official Notices, Push Notifications & Read Tracking
+     3.11 Organizational Group Chat & Moderation System
+     3.12 Social Service Assistance Management
+     3.13 Complaints & Suggestions Management
+     3.14 Website CMS, News, Press Releases & Constitution
+     3.15 Future Payment Gateway Architecture (DISABLED BY DEFAULT)
+     3.16 System Settings, API Integrations, i18n, Audit & Data Privacy
+  4. DATABASE 2: srs_civic (ISOLATED PUBLIC LEADERSHIP & CIVIC ENGAGEMENT DB)
+  5. DATABASE 3: srs_election (ISOLATED FUTURE ELECTION COMPLIANCE DB)
+  6. KEY STATE MACHINES & WORKFLOWS
+  7. CRITICAL DATABASE CONSTRAINTS, INDEXES & DATA INTEGRITY INVARIANTS
+  8. RBAC SCOPE MATRIX (8-TIER HIERARCHY ENFORCEMENT)
+  9. SCALABILITY, BACKUP, RECOVERY & COMPLIANCE NOTES
+ 10. COMPLETE REST API ENDPOINT MAPPING SUMMARY
+
+================================================================================
+1. ARCHITECTURAL PRINCIPLES & PHYSICAL DATABASE ISOLATION
+================================================================================
+
+Per SRS Sections 23, 24, 28, and 32, data is strictly isolated into THREE
+separate databases (NO cross-database foreign keys, NO uncontrolled joins):
+
+  +------------------------+    +-------------------------+    +--------------------------+
+  |   DB 1: srs_core       |    |   DB 2: srs_civic       |    |   DB 3: srs_election     |
+  |------------------------|    |-------------------------|    |--------------------------|
+  | - Org Hierarchy        |    | - Public Leader Profile |    | - Election Campaigns     |
+  | - Temp & Final Members |    | - Social Work Archive   |    | - Expense Categories     |
+  | - Digital IDs & QR     |    | - Public Events         |    | - Election Expenses      |
+  | - Appointments/Seats   |    | - Jan Samasya / Public  |    | - Vendor Bills           |
+  | - Events, RSVP, QR Att |    |   Grievances            |    | - Payment Receipts       |
+  | - AI Voice & WhatsApp  |    | - Public Feedback       |    | - MCMC / Ad Approvals    |
+  | - Central Media        |    | - Press & Media Archive |    | - Spend Limits           |
+  | - Notices & Group Chat |    | - Public Documents      |    | - Compliance Documents   |
+  | - Social Service       |    | - Civic Activity Reports|    | - Election Audit Trail   |
+  | - Complaints, CMS      |    +-------------------------+    +--------------------------+
+  | - Payments (Disabled)  |      (Zero link to member          (Zero link to member
+  | - Audit & Privacy Logs |       data without explicit           data without explicit
+  +------------------------+       documented consent)             election-purpose consent)
+
+Core Rules Enforced at Schema Level:
+  1. Dynamic Hierarchy: org_levels + org_units use adjacency list (parent_id)
+     PLUS materialized path (path = "/1/10/104/...") for instant O(1) prefix
+     subtree queries across millions of members (e.g. "all members under UP").
+  2. Separated Membership Tables: temporary_members and final_members are
+     DISTINCT tables linked only by promotion reference (promoted_from_temp_id).
+  3. Single Active Appointee Per Seat: Partial UNIQUE index guarantees two
+     office bearers cannot simultaneously hold the same active seat slot.
+  4. Separate RSVP vs Actual Attendance: event_rsvps (intent) and
+     event_attendance (verified QR check-in) are completely separate tables.
+     Non-attendance NEVER triggers any automatic disciplinary record.
+  5. Single-Upload Media Gallery: One media_assets record linked to one
+     event_id + org_unit_id (with materialized path). District, State,
+     National, and Event galleries query the exact same record after approval.
+  6. Consent & DNC Enforcement: member_consents tracks explicit opt-in/opt-out
+     for AI_VOICE_CALL, WHATSAPP_UPDATES, SMS_ALERTS, PUBLIC_PHONE_DISPLAY,
+     CIVIC_DATA_USE, and ELECTION_COMMUNICATION independently.
+  7. Payment Disabled by Default: system_settings.online_payment_enabled = false,
+     with full payment_* schema prepared for future UPI / Gateway activation.
+  8. Full Audit Trail: audit_logs records every create/update/approve/reject/
+     export/delete action with actor, role, scope, before_json, after_json, IP.
+
+================================================================================
+2. HIGH-LEVEL ENTITY RELATIONSHIP (ER) DIAGRAM (ASCII)
+================================================================================
+
+  [org_levels] 1---* [org_units] (self-ref parent_id + materialized path)
+                          |
+          +---------------+---------------+--------------------+
+          |               |               |                    |
+          v               v               v                    v
+   [users / roles]  [position_allocs]  [events]           [media_assets]
+     (user_roles)         |               |               (single upload,
+          |               | 1..*          | 1..*           multi-gallery
+          |               v               +-> [event_targets]   query!)
+          |       [appointments]          +-> [event_rsvps]
+          |               |               +-> [event_attendance]
+          |               v               +-> [ai_call_campaigns] -> [ai_call_logs]
+          |        [digital_cards]        +-> [whatsapp_campaigns] -> [whatsapp_logs]
+          |         & QR registry
+          v
+  [temporary_members] --(Head Office Approval + Fee Verify)--> [final_members]
+          |                                                           |
+          +-----> [member_consents]  [member_documents]  [payment_orders (disabled)]
+
+  Additional srs_core Subsystems:
+    [notices] 1---* [notice_recipients]
+    [chat_groups] 1---* [chat_group_members] 1---* [chat_messages] 1---* [message_reports]
+    [social_service_requests] 1---* [social_service_updates]
+    [complaints] 1---* [complaint_updates]
+    [cms_pages] / [news_articles] / [press_releases]
+    [audit_logs] / [login_history] / [data_deletion_requests] / [api_integrations]
+
+================================================================================
+3. DATABASE 1: srs_core (ORGANIZATIONAL & MEMBERSHIP DATABASE)
+================================================================================
+
+--------------------------------------------------------------------------------
+3.1 Organizational Hierarchy & Geographic Masters
+--------------------------------------------------------------------------------
+
+TABLE: org_levels
+  Purpose: Admin-extensible hierarchy tiers (National -> Gram Panchayat + custom).
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    code                VARCHAR(40) UNIQUE NOT NULL   -- NATIONAL, STATE, DISTRICT,
+                                                         ASSEMBLY, MANDAL, WARD,
+                                                         GRAM_PANCHAYAT, SECTOR...
+    name_en             VARCHAR(100) NOT NULL
+    name_hi             VARCHAR(150) NOT NULL
+    rank_order          INTEGER UNIQUE NOT NULL       -- 1=National ... 7=Ward/GP
+    is_system_level     BOOLEAN DEFAULT TRUE
+    is_active           BOOLEAN DEFAULT TRUE
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+
+TABLE: org_units
+  Purpose: Actual organizational units (India, UP, Gorakhpur, Deoria, assemblies,
+           mandals, wards, gram panchayats). Extensible at runtime by Admin.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    level_id            INTEGER FK -> org_levels(id) NOT NULL
+    parent_id           INTEGER FK -> org_units(id) NULL  -- NULL for National root
+    code                VARCHAR(60) UNIQUE NOT NULL       -- e.g. IN-UP-DEO-SAD
+    name_en             VARCHAR(150) NOT NULL
+    name_hi             VARCHAR(200) NOT NULL
+    materialized_path   VARCHAR(500) NOT NULL             -- e.g. /1/2/5/18/
+    pincode             VARCHAR(10) NULL
+    geo_lat             REAL NULL
+    geo_lng             REAL NULL
+    office_address      TEXT NULL
+    contact_phone       VARCHAR(20) NULL
+    contact_email       VARCHAR(150) NULL
+    is_active           BOOLEAN DEFAULT TRUE
+    created_by          INTEGER NULL
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  Indexes:
+    IDX_org_units_parent (parent_id)
+    IDX_org_units_level (level_id)
+    IDX_org_units_path (materialized_path)
+
+--------------------------------------------------------------------------------
+3.2 Authentication, Users, RBAC Roles & Scoped Permissions
+--------------------------------------------------------------------------------
+
+TABLE: roles
+  Purpose: System & custom roles for RBAC.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    code                VARCHAR(50) UNIQUE NOT NULL   -- SUPER_ADMIN, NATIONAL_ADMIN,
+                                                         STATE_ADMIN, DISTRICT_ADMIN,
+                                                         ASSEMBLY_ADMIN, MANDAL_ADMIN,
+                                                         WARD_ADMIN, MEDIA_INCHARGE,
+                                                         MEMBER
+    name_en             VARCHAR(100) NOT NULL
+    name_hi             VARCHAR(150) NOT NULL
+    scope_level_code    VARCHAR(40) NULL              -- Enforced hierarchy level
+    permissions_json    TEXT/JSONB NOT NULL           -- Fine-grained capability map
+    is_system           BOOLEAN DEFAULT TRUE
+    created_at          DATETIME NOT NULL
+
+TABLE: users
+  Purpose: Central authenticated accounts (Admins, Office Bearers, Members).
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    uuid                VARCHAR(36) UNIQUE NOT NULL
+    full_name           VARCHAR(150) NOT NULL
+    mobile              VARCHAR(15) UNIQUE NOT NULL
+    email               VARCHAR(150) UNIQUE NULL
+    password_hash       VARCHAR(255) NULL             -- scrypt/argon2id salted hash
+    photo_url           VARCHAR(500) NULL
+    preferred_lang      VARCHAR(10) DEFAULT 'hi'      -- hi | en | future codes
+    primary_org_unit_id INTEGER FK -> org_units(id) NULL
+    member_tier         VARCHAR(20) DEFAULT 'NONE'    -- NONE | TEMPORARY | FINAL
+    is_verified         BOOLEAN DEFAULT FALSE
+    is_active           BOOLEAN DEFAULT TRUE
+    deactivated_at      DATETIME NULL
+    deactivation_reason TEXT NULL
+    last_login_at       DATETIME NULL
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  Indexes:
+    IDX_users_mobile (mobile)
+    IDX_users_org_unit (primary_org_unit_id)
+
+TABLE: user_role_scopes
+  Purpose: Assigns a role to a user scoped to a specific org_unit subtree.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    user_id             INTEGER FK -> users(id) NOT NULL
+    role_id             INTEGER FK -> roles(id) NOT NULL
+    org_unit_id         INTEGER FK -> org_units(id) NULL -- NULL = Global (Super Admin)
+    granted_by          INTEGER FK -> users(id) NULL
+    valid_from          DATETIME NOT NULL
+    valid_until         DATETIME NULL
+    is_active           BOOLEAN DEFAULT TRUE
+    created_at          DATETIME NOT NULL
+  Unique:
+    UQ_user_role_scope (user_id, role_id, org_unit_id)
+
+TABLE: otp_verifications
+  Purpose: Mandatory mobile OTP verification for registration, login & consent.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    mobile              VARCHAR(15) NOT NULL
+    purpose             VARCHAR(40) NOT NULL          -- REGISTRATION | LOGIN |
+                                                         PASSWORD_RESET | CONSENT
+    otp_hash            VARCHAR(255) NOT NULL         -- Hashed OTP (never plaintext in prod)
+    attempts            INTEGER DEFAULT 0
+    max_attempts        INTEGER DEFAULT 5
+    expires_at          DATETIME NOT NULL
+    verified_at         DATETIME NULL
+    ip_address          VARCHAR(64) NULL
+    created_at          DATETIME NOT NULL
+  Indexes:
+    IDX_otp_mobile_purpose (mobile, purpose, created_at)
+
+TABLE: login_history
+  Purpose: Complete security audit log of login successes/failures & sessions.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    user_id             INTEGER FK -> users(id) NULL
+    mobile_attempted    VARCHAR(15) NULL
+    auth_method         VARCHAR(30) NOT NULL          -- OTP | PASSWORD | TOKEN_REFRESH
+    status              VARCHAR(20) NOT NULL          -- SUCCESS | FAILED | BLOCKED
+    ip_address          VARCHAR(64) NULL
+    user_agent          TEXT NULL
+    device_info         TEXT NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: user_sessions
+  Purpose: Active JWT/Refresh token revocation registry & device push tokens.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    user_id             INTEGER FK -> users(id) NOT NULL
+    token_jti           VARCHAR(64) UNIQUE NOT NULL
+    platform            VARCHAR(20) DEFAULT 'WEB'     -- WEB | ANDROID | IOS
+    push_token          VARCHAR(500) NULL             -- FCM / APNs token
+    expires_at          DATETIME NOT NULL
+    revoked_at          DATETIME NULL
+    created_at          DATETIME NOT NULL
+
+--------------------------------------------------------------------------------
+3.3 Open Registration, OTP, Temporary Membership & Final Membership
+--------------------------------------------------------------------------------
+NOTE: Per SRS Sec 6 & 32.6, Temporary and Final memberships live in SEPARATE
+      tables with independent numbering, cards, and approval workflows.
+
+TABLE: membership_rules
+  Purpose: Admin-configurable fees, validity durations, renewal rules.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    membership_type     VARCHAR(30) UNIQUE NOT NULL   -- TEMPORARY | FINAL
+    display_name_en     VARCHAR(100) NOT NULL
+    display_name_hi     VARCHAR(150) NOT NULL
+    fee_amount          DECIMAL(10,2) DEFAULT 0.00
+    currency            VARCHAR(10) DEFAULT 'INR'
+    validity_months     INTEGER NULL                  -- NULL = lifetime/indefinite
+    renewal_reminder_days INTEGER DEFAULT 30
+    requires_ho_approval BOOLEAN DEFAULT TRUE
+    is_active           BOOLEAN DEFAULT TRUE
+    updated_by          INTEGER FK -> users(id) NULL
+    updated_at          DATETIME NOT NULL
+
+TABLE: temporary_members
+  Purpose: Open, free, OTP-verified Temporary Membership applications & records.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    temp_member_no      VARCHAR(40) UNIQUE NOT NULL   -- e.g. SRS-TMP-2026-000101
+    user_id             INTEGER FK -> users(id) NULL
+    full_name           VARCHAR(150) NOT NULL
+    father_or_husband_name VARCHAR(150) NOT NULL
+    dob                 DATE NOT NULL
+    gender              VARCHAR(20) NULL
+    mobile              VARCHAR(15) UNIQUE NOT NULL   -- Duplicate prevention
+    email               VARCHAR(150) NULL
+    photo_url           VARCHAR(500) NULL
+    address             TEXT NOT NULL
+    state_unit_id       INTEGER FK -> org_units(id) NOT NULL
+    district_unit_id    INTEGER FK -> org_units(id) NOT NULL
+    assembly_unit_id    INTEGER FK -> org_units(id) NULL
+    mandal_unit_id      INTEGER FK -> org_units(id) NULL
+    ward_unit_id        INTEGER FK -> org_units(id) NULL
+    pincode             VARCHAR(10) NOT NULL
+    requested_type      VARCHAR(30) DEFAULT 'ORDINARY' -- ORDINARY | YOUTH | MAHILA |
+                                                         ACTIVE_WORKER
+    declaration_accepted BOOLEAN NOT NULL DEFAULT TRUE
+    otp_verified        BOOLEAN NOT NULL DEFAULT FALSE
+    otp_verified_at     DATETIME NULL
+    status              VARCHAR(40) NOT NULL DEFAULT 'PENDING_APPROVAL'
+                        -- TEMPORARY | PENDING_APPROVAL | UNDER_REVIEW |
+                           CORRECTION_REQUESTED | FEE_PENDING |
+                           PROMOTED_TO_FINAL | REJECTED | HOLD | DEACTIVATED
+    review_remarks      TEXT NULL
+    reviewed_by         INTEGER FK -> users(id) NULL
+    reviewed_at         DATETIME NULL
+    promoted_final_id   INTEGER NULL                  -- Set upon Final promotion
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  Indexes:
+    IDX_temp_mobile (mobile)
+    IDX_temp_status (status)
+    IDX_temp_district (district_unit_id)
+    IDX_temp_state (state_unit_id)
+
+TABLE: final_members
+  Purpose: Permanent Final Members approved ONLY by National Head Office.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    permanent_member_no VARCHAR(40) UNIQUE NOT NULL   -- e.g. SRS-FIN-UP-2026-00001
+    promoted_from_temp_id INTEGER UNIQUE FK -> temporary_members(id) NULL
+    user_id             INTEGER FK -> users(id) NULL
+    full_name           VARCHAR(150) NOT NULL
+    father_or_husband_name VARCHAR(150) NOT NULL
+    dob                 DATE NOT NULL
+    gender              VARCHAR(20) NULL
+    mobile              VARCHAR(15) UNIQUE NOT NULL   -- Duplicate prevention
+    email               VARCHAR(150) NULL
+    photo_url           VARCHAR(500) NULL
+    address             TEXT NOT NULL
+    state_unit_id       INTEGER FK -> org_units(id) NOT NULL
+    district_unit_id    INTEGER FK -> org_units(id) NOT NULL
+    assembly_unit_id    INTEGER FK -> org_units(id) NULL
+    mandal_unit_id      INTEGER FK -> org_units(id) NULL
+    ward_unit_id        INTEGER FK -> org_units(id) NULL
+    pincode             VARCHAR(10) NOT NULL
+    membership_category VARCHAR(30) DEFAULT 'FINAL'   -- FINAL | LIFE | PATRON
+    fee_amount_due      DECIMAL(10,2) DEFAULT 0.00
+    fee_payment_status  VARCHAR(30) DEFAULT 'WAIVED'  -- WAIVED | PENDING |
+                                                         OFFLINE_VERIFIED |
+                                                         ONLINE_PAID | EXEMPTED
+    fee_verified_by     INTEGER FK -> users(id) NULL
+    fee_verified_at     DATETIME NULL
+    fee_receipt_ref     VARCHAR(100) NULL
+    ho_approved_by      INTEGER FK -> users(id) NOT NULL -- Must be Head Office role
+    ho_approved_at      DATETIME NOT NULL
+    valid_from          DATE NOT NULL
+    valid_until         DATE NULL
+    status              VARCHAR(30) NOT NULL DEFAULT 'ACTIVE'
+                        -- ACTIVE | HOLD | EXPIRED | DEACTIVATED
+    deactivation_reason TEXT NULL
+    certificate_no      VARCHAR(50) UNIQUE NOT NULL
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  Indexes:
+    IDX_final_mobile (mobile)
+    IDX_final_district (district_unit_id)
+    IDX_final_state (state_unit_id)
+    IDX_final_status (status)
+
+TABLE: membership_status_history
+  Purpose: Immutable timeline of every status change for Temp & Final members.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    member_tier         VARCHAR(20) NOT NULL          -- TEMPORARY | FINAL
+    member_record_id    INTEGER NOT NULL
+    from_status         VARCHAR(40) NULL
+    to_status           VARCHAR(40) NOT NULL
+    action_type         VARCHAR(40) NOT NULL          -- APPLY | VERIFY_OTP | APPROVE |
+                                                         REJECT | HOLD | REQUEST_CORRECTION |
+                                                         VERIFY_FEE | PROMOTE | DEACTIVATE
+    remarks             TEXT NULL
+    actor_user_id       INTEGER FK -> users(id) NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: member_consents
+  Purpose: Granular DPDP-compliant opt-in / opt-out / DNC preferences.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    user_id             INTEGER FK -> users(id) NULL
+    mobile              VARCHAR(15) NOT NULL
+    consent_channel     VARCHAR(40) NOT NULL          -- AI_VOICE_CALL | WHATSAPP |
+                                                         SMS | EMAIL |
+                                                         PUBLIC_PHONE_DISPLAY |
+                                                         MEDIA_PHOTO_PUBLISH |
+                                                         CIVIC_OUTREACH |
+                                                         ELECTION_COMMUNICATION
+    is_granted          BOOLEAN NOT NULL DEFAULT FALSE
+    is_dnc              BOOLEAN NOT NULL DEFAULT FALSE -- Hard Do Not Call block
+    source              VARCHAR(40) NOT NULL          -- REGISTRATION | APP_SETTINGS |
+                                                         ADMIN_IMPORT | WHATSAPP_STOP |
+                                                         IVR_OPTOUT
+    policy_version      VARCHAR(20) DEFAULT 'v2.0'
+    recorded_at         DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  Unique:
+    UQ_member_consent (mobile, consent_channel)
+
+--------------------------------------------------------------------------------
+3.4 Digital ID Cards, Certificates & QR Verification Registry
+--------------------------------------------------------------------------------
+
+TABLE: digital_cards
+  Purpose: Stores issued Temporary ID cards, Final ID cards, Final Membership
+           Certificates, and Appointment QR references.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    card_type           VARCHAR(40) NOT NULL          -- TEMP_ID_CARD | FINAL_ID_CARD |
+                                                         FINAL_CERTIFICATE |
+                                                         APPOINTMENT_LETTER
+    card_number         VARCHAR(60) UNIQUE NOT NULL
+    qr_token            VARCHAR(100) UNIQUE NOT NULL  -- Opaque random verification hash
+    member_tier         VARCHAR(20) NULL              -- TEMPORARY | FINAL
+    member_record_id    INTEGER NULL
+    appointment_id      INTEGER NULL
+    holder_name         VARCHAR(150) NOT NULL
+    designation_snapshot VARCHAR(150) NULL
+    org_unit_snapshot   VARCHAR(250) NOT NULL
+    photo_url           VARCHAR(500) NULL
+    design_variant      VARCHAR(30) NOT NULL          -- TEMPORARY_AMBER | FINAL_SAFFRON_NAVY
+    issued_at           DATETIME NOT NULL
+    valid_until         DATE NULL
+    is_revoked          BOOLEAN DEFAULT FALSE
+    revoked_reason      TEXT NULL
+    issued_by           INTEGER FK -> users(id) NULL
+  Indexes:
+    IDX_cards_qr_token (qr_token)
+    IDX_cards_member (member_tier, member_record_id)
+
+--------------------------------------------------------------------------------
+3.5 Positions Master, Seat Allocations, Appointments & Vacancies
+--------------------------------------------------------------------------------
+
+TABLE: positions_master
+  Purpose: Master list of organizational designations (admin extensible).
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    code                VARCHAR(60) UNIQUE NOT NULL   -- NATIONAL_PRESIDENT,
+                                                         STATE_PRESIDENT,
+                                                         DISTRICT_PRESIDENT,
+                                                         DISTRICT_GENERAL_SECRETARY,
+                                                         ASSEMBLY_PRESIDENT, etc.
+    name_en             VARCHAR(150) NOT NULL
+    name_hi             VARCHAR(200) NOT NULL
+    level_id            INTEGER FK -> org_levels(id) NOT NULL
+    default_seat_count  INTEGER DEFAULT 1
+    sort_order          INTEGER DEFAULT 100
+    is_active           BOOLEAN DEFAULT TRUE
+    created_at          DATETIME NOT NULL
+
+TABLE: position_allocations
+  Purpose: Approved seat quota for each (org_unit, position) pair. Powers the
+           live District/Assembly/Mandal/Ward Vacancy Matrix!
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    org_unit_id         INTEGER FK -> org_units(id) NOT NULL
+    position_id         INTEGER FK -> positions_master(id) NOT NULL
+    approved_count      INTEGER NOT NULL DEFAULT 1    -- e.g. 1 President, 2 Vice Presidents
+    is_active           BOOLEAN DEFAULT TRUE
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  Unique:
+    UQ_org_position (org_unit_id, position_id)
+
+TABLE: appointment_applications
+  Purpose: Online applications submitted by members for vacant positions.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    application_no      VARCHAR(50) UNIQUE NOT NULL
+    allocation_id       INTEGER FK -> position_allocations(id) NOT NULL
+    applicant_user_id   INTEGER FK -> users(id) NULL
+    final_member_id     INTEGER FK -> final_members(id) NULL
+    temp_member_id      INTEGER FK -> temporary_members(id) NULL
+    statement_of_purpose TEXT NULL
+    experience_summary  TEXT NULL
+    attachment_url      VARCHAR(500) NULL
+    status              VARCHAR(30) DEFAULT 'PENDING' -- PENDING | UNDER_REVIEW |
+                                                         APPROVED | REJECTED | WITHDRAWN
+    review_remarks      TEXT NULL
+    reviewed_by         INTEGER FK -> users(id) NULL
+    reviewed_at         DATETIME NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: appointments
+  Purpose: Digital appointment records, tenure tracking, succession history, and
+           QR-verifiable Appointment Letters.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    appointment_no      VARCHAR(60) UNIQUE NOT NULL   -- e.g. SRS-APT-UP-DEO-2026-0001
+    allocation_id       INTEGER FK -> position_allocations(id) NOT NULL
+    seat_slot_no        INTEGER NOT NULL DEFAULT 1    -- 1..approved_count
+    org_unit_id         INTEGER FK -> org_units(id) NOT NULL
+    position_id         INTEGER FK -> positions_master(id) NOT NULL
+    user_id             INTEGER FK -> users(id) NULL
+    final_member_id     INTEGER FK -> final_members(id) NULL
+    holder_name         VARCHAR(150) NOT NULL
+    holder_mobile       VARCHAR(15) NOT NULL
+    holder_photo_url    VARCHAR(500) NULL
+    show_phone_publicly BOOLEAN DEFAULT FALSE
+    appointed_by        INTEGER FK -> users(id) NOT NULL
+    appointment_date    DATE NOT NULL
+    tenure_start        DATE NOT NULL
+    tenure_end          DATE NULL
+    previous_appointment_id INTEGER FK -> appointments(id) NULL -- Succession chain
+    qr_token            VARCHAR(100) UNIQUE NOT NULL
+    letter_pdf_url      VARCHAR(500) NULL
+    status              VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+                        -- ACTIVE | EXPIRED | REPLACED | REVOKED
+    revoke_reason       TEXT NULL
+    revoked_at          DATETIME NULL
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  CRITICAL UNIQUE CONSTRAINT (PostgreSQL & SQLite Partial Unique Index):
+    CREATE UNIQUE INDEX UQ_active_seat_slot
+      ON appointments (allocation_id, seat_slot_no)
+      WHERE status = 'ACTIVE';
+    --> Strictly prevents two active office bearers on the same approved seat!
+
+--------------------------------------------------------------------------------
+3.6 Events, Meetings, Member Targeting, RSVPs & QR Attendance
+--------------------------------------------------------------------------------
+
+TABLE: events
+  Purpose: National/State/District/Assembly/Mandal meetings & events.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    event_code          VARCHAR(50) UNIQUE NOT NULL   -- e.g. SRS-EVT-DEO-2026-001
+    title_en            VARCHAR(200) NOT NULL
+    title_hi            VARCHAR(250) NOT NULL
+    objective           TEXT NULL
+    event_type          VARCHAR(40) DEFAULT 'MEETING' -- MEETING | RALLY | CAMPAIGN |
+                                                         TRAINING | SOCIAL_SERVICE
+    org_unit_id         INTEGER FK -> org_units(id) NOT NULL
+    state_unit_id       INTEGER FK -> org_units(id) NOT NULL
+    district_unit_id    INTEGER FK -> org_units(id) NULL
+    assembly_unit_id    INTEGER FK -> org_units(id) NULL
+    mandal_unit_id      INTEGER FK -> org_units(id) NULL
+    event_date          DATE NOT NULL
+    start_time          VARCHAR(10) NOT NULL          -- HH:MM
+    end_time            VARCHAR(10) NULL
+    venue_name          VARCHAR(250) NOT NULL
+    venue_address       TEXT NULL
+    google_maps_url     TEXT NULL
+    organizer_name      VARCHAR(150) NOT NULL
+    chief_guest         VARCHAR(200) NULL
+    special_guests      TEXT NULL
+    poster_url          VARCHAR(500) NULL
+    checkin_qr_token    VARCHAR(100) UNIQUE NOT NULL  -- Venue QR for real attendance
+    status              VARCHAR(30) DEFAULT 'UPCOMING' -- DRAFT | UPCOMING | ONGOING |
+                                                         COMPLETED | CANCELLED
+    is_public           BOOLEAN DEFAULT TRUE
+    created_by          INTEGER FK -> users(id) NULL
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  Indexes:
+    IDX_events_district_date (district_unit_id, event_date)
+    IDX_events_status (status)
+
+TABLE: event_invitees
+  Purpose: Selected members/office bearers invited to an event (supports
+           district-wide or selective targeting from Head Office).
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    event_id            INTEGER FK -> events(id) NOT NULL
+    member_tier         VARCHAR(20) NOT NULL          -- TEMPORARY | FINAL | OFFICE_BEARER
+    member_record_id    INTEGER NOT NULL
+    user_id             INTEGER FK -> users(id) NULL
+    member_name         VARCHAR(150) NOT NULL
+    member_mobile       VARCHAR(15) NOT NULL
+    district_unit_id    INTEGER FK -> org_units(id) NULL
+    personal_qr_token   VARCHAR(100) UNIQUE NOT NULL
+    invited_via         VARCHAR(100) DEFAULT 'APP'    -- APP | WHATSAPP | AI_CALL | MANUAL
+    invited_by          INTEGER FK -> users(id) NULL
+    invited_at          DATETIME NOT NULL
+  Unique:
+    UQ_event_invitee (event_id, member_mobile)
+
+TABLE: event_rsvps
+  Purpose: INTENT / Confirmation table (SEPARATE from actual QR attendance!).
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    event_id            INTEGER FK -> events(id) NOT NULL
+    invitee_id          INTEGER FK -> event_invitees(id) NULL
+    member_mobile       VARCHAR(15) NOT NULL
+    member_name         VARCHAR(150) NOT NULL
+    response_status     VARCHAR(30) NOT NULL
+                        -- ATTENDING | NOT_ATTENDING | NOT_SURE | NO_RESPONSE
+    decline_reason_code VARCHAR(40) NULL
+                        -- TRAVELING | HEALTH_ISSUE | FAMILY_WORK |
+                           PERSONAL_WORK | BUSINESS_WORK | NOT_INTERESTED | OTHER
+    decline_notes       TEXT NULL
+    response_channel    VARCHAR(30) DEFAULT 'APP'     -- APP | WEB | WHATSAPP_BUTTON |
+                                                         ADMIN_ENTRY
+    responded_at        DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+  Unique:
+    UQ_event_rsvp (event_id, member_mobile)
+  NOTE: Per SRS Sec 14, non-attendance is informational ONLY and must NEVER
+        auto-trigger disciplinary action.
+
+TABLE: event_attendance
+  Purpose: VERIFIED ACTUAL PRESENCE at venue via QR scan (SEPARATE from RSVP!).
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    event_id            INTEGER FK -> events(id) NOT NULL
+    invitee_id          INTEGER FK -> event_invitees(id) NULL
+    member_tier         VARCHAR(20) NULL
+    member_record_id    INTEGER NULL
+    member_name         VARCHAR(150) NOT NULL
+    member_mobile       VARCHAR(15) NOT NULL
+    checkin_method      VARCHAR(30) DEFAULT 'QR_SCAN' -- QR_SCAN | VENUE_QR | MANUAL
+    scanned_by          INTEGER FK -> users(id) NULL
+    checked_in_at       DATETIME NOT NULL
+  Unique:
+    UQ_event_attendance (event_id, member_mobile)
+
+--------------------------------------------------------------------------------
+3.7 AI Voice Calling System (TRAI / DLT / Consent / DNC Compliant)
+--------------------------------------------------------------------------------
+
+TABLE: ai_call_campaigns
+  Purpose: Automated Hindi/English voice call campaigns ("CALL ALL SELECTED MEMBERS").
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    campaign_code       VARCHAR(50) UNIQUE NOT NULL
+    event_id            INTEGER FK -> events(id) NULL
+    org_unit_id         INTEGER FK -> org_units(id) NULL
+    title               VARCHAR(200) NOT NULL
+    language            VARCHAR(10) DEFAULT 'hi'
+    voice_mode          VARCHAR(20) DEFAULT 'TTS'     -- TTS | RECORDED_AUDIO
+    script_text         TEXT NOT NULL
+    personalized_greeting BOOLEAN DEFAULT TRUE
+    audio_file_url      VARCHAR(500) NULL
+    caller_id_dlt       VARCHAR(50) NOT NULL          -- Verified TRAI/DLT header/CLI
+    dlt_template_id     VARCHAR(80) NULL
+    provider_name       VARCHAR(40) DEFAULT 'SIMULATOR' -- SIMULATOR | EXOTEL |
+                                                           KNOWLARITY | TWILIO | SARVAM
+    disclosure_prefix   TEXT NOT NULL                 -- Clear automated AI disclosure
+    scheduled_at        DATETIME NULL
+    max_retries         INTEGER DEFAULT 2
+    status              VARCHAR(30) DEFAULT 'DRAFT'   -- DRAFT | SCHEDULED | RUNNING |
+                                                         COMPLETED | CANCELLED
+    total_selected      INTEGER DEFAULT 0
+    total_eligible      INTEGER DEFAULT 0
+    total_dnc_skipped   INTEGER DEFAULT 0
+    total_success       INTEGER DEFAULT 0
+    total_failed        INTEGER DEFAULT 0
+    total_not_answered  INTEGER DEFAULT 0
+    created_by          INTEGER FK -> users(id) NOT NULL
+    started_at          DATETIME NULL
+    completed_at        DATETIME NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: ai_call_logs
+  Purpose: Per-recipient call attempt status, retries, duration & consent check.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    campaign_id         INTEGER FK -> ai_call_campaigns(id) NOT NULL
+    event_id            INTEGER FK -> events(id) NULL
+    recipient_name      VARCHAR(150) NOT NULL
+    recipient_mobile    VARCHAR(15) NOT NULL
+    district_unit_id    INTEGER FK -> org_units(id) NULL
+    consent_verified    BOOLEAN NOT NULL DEFAULT FALSE
+    dnc_blocked         BOOLEAN NOT NULL DEFAULT FALSE
+    rendered_script     TEXT NOT NULL
+    call_status         VARCHAR(30) NOT NULL
+                        -- QUEUED | RINGING | SUCCESS | FAILED | NOT_ANSWERED |
+                           DNC_SKIPPED | NO_CONSENT_SKIPPED | RETRY_SCHEDULED
+    duration_seconds    INTEGER DEFAULT 0
+    retry_count         INTEGER DEFAULT 0
+    provider_call_sid   VARCHAR(120) NULL
+    failure_reason      TEXT NULL
+    called_at           DATETIME NULL
+    created_at          DATETIME NOT NULL
+  Indexes:
+    IDX_aicall_campaign_status (campaign_id, call_status)
+    IDX_aicall_mobile (recipient_mobile)
+
+--------------------------------------------------------------------------------
+3.8 WhatsApp Business Automation System (Templates / Interactive Replies)
+--------------------------------------------------------------------------------
+
+TABLE: whatsapp_templates
+  Purpose: Meta/BSP-approved WhatsApp message templates with interactive buttons.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    template_code       VARCHAR(80) UNIQUE NOT NULL
+    category            VARCHAR(40) NOT NULL          -- EVENT_INVITE | EVENT_REMINDER |
+                                                         APPOINTMENT | OFFICIAL_NOTICE
+    language            VARCHAR(10) DEFAULT 'hi'
+    body_text           TEXT NOT NULL
+    buttons_json        TEXT/JSONB NULL               -- Interactive button definitions
+    bsp_template_id     VARCHAR(100) NULL
+    approval_status     VARCHAR(30) DEFAULT 'APPROVED' -- PENDING | APPROVED | REJECTED
+    created_at          DATETIME NOT NULL
+
+TABLE: whatsapp_campaigns
+  Purpose: Bulk District / State / Selected / Individual WhatsApp campaigns.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    campaign_code       VARCHAR(50) UNIQUE NOT NULL
+    template_id         INTEGER FK -> whatsapp_templates(id) NULL
+    event_id            INTEGER FK -> events(id) NULL
+    org_unit_id         INTEGER FK -> org_units(id) NULL
+    target_scope        VARCHAR(30) NOT NULL          -- NATIONAL | STATE | DISTRICT |
+                                                         SELECTED | INDIVIDUAL
+    title               VARCHAR(200) NOT NULL
+    message_body        TEXT NOT NULL
+    provider_name       VARCHAR(40) DEFAULT 'SIMULATOR' -- SIMULATOR | META_CLOUD | BSP
+    status              VARCHAR(30) DEFAULT 'DRAFT'
+    total_sent          INTEGER DEFAULT 0
+    total_delivered     INTEGER DEFAULT 0
+    total_read          INTEGER DEFAULT 0
+    total_failed        INTEGER DEFAULT 0
+    total_opted_out     INTEGER DEFAULT 0
+    created_by          INTEGER FK -> users(id) NOT NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: whatsapp_message_logs
+  Purpose: Per-recipient delivery/read/reply tracking + interactive RSVP webhook.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    campaign_id         INTEGER FK -> whatsapp_campaigns(id) NULL
+    event_id            INTEGER FK -> events(id) NULL
+    recipient_name      VARCHAR(150) NOT NULL
+    recipient_mobile    VARCHAR(15) NOT NULL
+    direction           VARCHAR(15) DEFAULT 'OUTBOUND' -- OUTBOUND | INBOUND
+    provider_message_id VARCHAR(120) UNIQUE NULL
+    message_body        TEXT NOT NULL
+    delivery_status     VARCHAR(30) NOT NULL
+                        -- QUEUED | SENT | DELIVERED | READ | FAILED |
+                           OPT_OUT_SKIPPED | REPLIED
+    interactive_reply_code VARCHAR(40) NULL           -- RSVP_YES | RSVP_NO | RSVP_MAYBE
+    failure_reason      TEXT NULL
+    sent_at             DATETIME NULL
+    delivered_at        DATETIME NULL
+    read_at             DATETIME NULL
+    replied_at          DATETIME NULL
+    created_at          DATETIME NOT NULL
+  Indexes:
+    IDX_wa_logs_campaign (campaign_id, delivery_status)
+    IDX_wa_logs_mobile (recipient_mobile)
+
+--------------------------------------------------------------------------------
+3.9 Central Media Gallery (Single-Upload Multi-Level Auto-Linking)
+--------------------------------------------------------------------------------
+WORKFLOW: Uploaded ONCE with event_id + org_unit_id (storing materialized_path).
+          After Admin approval, District, State, National & Event galleries ALL
+          query this single row via path-prefix matching. Zero duplicate files!
+
+TABLE: media_assets
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    asset_uuid          VARCHAR(36) UNIQUE NOT NULL
+    event_id            INTEGER FK -> events(id) NULL
+    org_unit_id         INTEGER FK -> org_units(id) NOT NULL
+    state_unit_id       INTEGER FK -> org_units(id) NULL
+    district_unit_id    INTEGER FK -> org_units(id) NULL
+    materialized_path   VARCHAR(500) NOT NULL         -- Mirrors org_unit path
+    media_type          VARCHAR(20) NOT NULL          -- PHOTO | VIDEO
+    title               VARCHAR(200) NULL
+    caption             TEXT NULL
+    file_url            VARCHAR(500) NOT NULL
+    thumbnail_url       VARCHAR(500) NULL
+    original_filename   VARCHAR(255) NOT NULL
+    mime_type           VARCHAR(100) NOT NULL
+    file_size_bytes     INTEGER NOT NULL
+    sha256_hash         VARCHAR(64) UNIQUE NOT NULL   -- Duplicate file detection!
+    media_date          DATE NOT NULL
+    publish_consent_ok  BOOLEAN NOT NULL DEFAULT TRUE -- Privacy permission flag
+    approval_status     VARCHAR(25) DEFAULT 'PENDING' -- PENDING | APPROVED | REJECTED
+    is_public           BOOLEAN DEFAULT TRUE
+    uploaded_by         INTEGER FK -> users(id) NULL
+    approved_by         INTEGER FK -> users(id) NULL
+    approved_at         DATETIME NULL
+    download_count      INTEGER DEFAULT 0
+    created_at          DATETIME NOT NULL
+  Indexes:
+    IDX_media_approval_path (approval_status, materialized_path)
+    IDX_media_event (event_id)
+    IDX_media_district (district_unit_id)
+    IDX_media_state (state_unit_id)
+
+--------------------------------------------------------------------------------
+3.10 Official Notices, Push Notifications & Read Tracking
+--------------------------------------------------------------------------------
+
+TABLE: notices
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    notice_no           VARCHAR(50) UNIQUE NOT NULL
+    notice_type         VARCHAR(30) NOT NULL          -- NATIONAL | STATE | DISTRICT |
+                                                         ASSEMBLY | MANDAL | WARD |
+                                                         APPOINTMENT | MEETING | EMERGENCY
+    org_unit_id         INTEGER FK -> org_units(id) NOT NULL
+    title_en            VARCHAR(200) NOT NULL
+    title_hi            VARCHAR(250) NOT NULL
+    body                TEXT NOT NULL
+    attachment_url      VARCHAR(500) NULL
+    priority            VARCHAR(20) DEFAULT 'NORMAL'  -- NORMAL | HIGH | URGENT
+    is_archived         BOOLEAN DEFAULT FALSE
+    published_at        DATETIME NOT NULL
+    expires_at          DATETIME NULL
+    created_by          INTEGER FK -> users(id) NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: notice_reads
+  Purpose: Per-user read/unread tracking across notices.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    notice_id           INTEGER FK -> notices(id) NOT NULL
+    user_id             INTEGER FK -> users(id) NOT NULL
+    read_at             DATETIME NOT NULL
+  Unique:
+    UQ_notice_user_read (notice_id, user_id)
+
+--------------------------------------------------------------------------------
+3.11 Organizational Group Chat & Moderation System
+--------------------------------------------------------------------------------
+
+TABLE: chat_groups
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    group_code          VARCHAR(50) UNIQUE NOT NULL
+    group_type          VARCHAR(30) NOT NULL          -- NATIONAL | STATE | DISTRICT |
+                                                         ASSEMBLY | MANDAL | WARD |
+                                                         OFFICE_BEARER
+    org_unit_id         INTEGER FK -> org_units(id) NULL
+    name_en             VARCHAR(150) NOT NULL
+    name_hi             VARCHAR(200) NOT NULL
+    description         TEXT NULL
+    only_admins_can_post BOOLEAN DEFAULT FALSE
+    is_active           BOOLEAN DEFAULT TRUE
+    created_by          INTEGER FK -> users(id) NOT NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: chat_group_members
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    group_id            INTEGER FK -> chat_groups(id) NOT NULL
+    user_id             INTEGER FK -> users(id) NOT NULL
+    member_role         VARCHAR(20) DEFAULT 'MEMBER'  -- ADMIN | MODERATOR | MEMBER
+    is_muted            BOOLEAN DEFAULT FALSE
+    is_blocked          BOOLEAN DEFAULT FALSE
+    joined_at           DATETIME NOT NULL
+  Unique:
+    UQ_group_member (group_id, user_id)
+
+TABLE: chat_messages
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    group_id            INTEGER FK -> chat_groups(id) NOT NULL
+    sender_user_id      INTEGER FK -> users(id) NOT NULL
+    sender_name         VARCHAR(150) NOT NULL
+    message_type        VARCHAR(20) DEFAULT 'TEXT'    -- TEXT | PHOTO | VIDEO |
+                                                         DOCUMENT | VOICE
+    content_text        TEXT NULL
+    attachment_url      VARCHAR(500) NULL
+    attachment_name     VARCHAR(255) NULL
+    is_deleted          BOOLEAN DEFAULT FALSE
+    deleted_by          INTEGER FK -> users(id) NULL
+    created_at          DATETIME NOT NULL
+  Indexes:
+    IDX_chat_msg_group_time (group_id, created_at)
+
+TABLE: chat_message_reports
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    message_id          INTEGER FK -> chat_messages(id) NOT NULL
+    reported_by         INTEGER FK -> users(id) NOT NULL
+    reason              TEXT NOT NULL
+    status              VARCHAR(20) DEFAULT 'OPEN'    -- OPEN | REVIEWED | DISMISSED | ACTIONED
+    reviewed_by         INTEGER FK -> users(id) NULL
+    created_at          DATETIME NOT NULL
+
+--------------------------------------------------------------------------------
+3.12 Social Service Assistance Management
+--------------------------------------------------------------------------------
+
+TABLE: social_service_requests
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    ref_no              VARCHAR(50) UNIQUE NOT NULL   -- e.g. SRS-SVC-2026-0001
+    category            VARCHAR(40) NOT NULL
+                        -- BLOOD_DONATION | MEDICAL | EDUCATION | POOR_FAMILY |
+                           EMERGENCY | DISASTER_RELIEF | CAMPAIGN | PUBLIC_HELP
+    applicant_name      VARCHAR(150) NOT NULL
+    applicant_mobile    VARCHAR(15) NOT NULL
+    district_unit_id    INTEGER FK -> org_units(id) NOT NULL
+    assembly_unit_id    INTEGER FK -> org_units(id) NULL
+    user_id             INTEGER FK -> users(id) NULL
+    title               VARCHAR(200) NOT NULL
+    description         TEXT NOT NULL
+    urgency             VARCHAR(20) DEFAULT 'NORMAL'  -- NORMAL | HIGH | CRITICAL
+    attachment_url      VARCHAR(500) NULL
+    assigned_officer_id INTEGER FK -> users(id) NULL
+    status              VARCHAR(25) DEFAULT 'RECEIVED'
+                        -- RECEIVED | UNDER_REVIEW | ASSIGNED | IN_PROGRESS |
+                           RESOLVED | REJECTED
+    resolution_notes    TEXT NULL
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+
+TABLE: social_service_updates
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    request_id          INTEGER FK -> social_service_requests(id) NOT NULL
+    status              VARCHAR(25) NOT NULL
+    note                TEXT NULL
+    updated_by          INTEGER FK -> users(id) NULL
+    created_at          DATETIME NOT NULL
+
+--------------------------------------------------------------------------------
+3.13 Complaints & Suggestions Management
+--------------------------------------------------------------------------------
+
+TABLE: complaints
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    tracking_no         VARCHAR(50) UNIQUE NOT NULL   -- e.g. SRS-CMP-2026-0001
+    entry_type          VARCHAR(20) DEFAULT 'COMPLAINT' -- COMPLAINT | SUGGESTION
+    complainant_name    VARCHAR(150) NOT NULL
+    complainant_mobile  VARCHAR(15) NOT NULL
+    district_unit_id    INTEGER FK -> org_units(id) NULL
+    user_id             INTEGER FK -> users(id) NULL
+    subject             VARCHAR(250) NOT NULL
+    description         TEXT NOT NULL
+    attachment_url      VARCHAR(500) NULL
+    assigned_officer_id INTEGER FK -> users(id) NULL
+    status              VARCHAR(25) DEFAULT 'OPEN'    -- OPEN | UNDER_REVIEW | ASSIGNED |
+                                                         IN_PROGRESS | RESOLVED | REJECTED
+    resolution_details  TEXT NULL
+    resolved_at         DATETIME NULL
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+
+--------------------------------------------------------------------------------
+3.14 Website CMS, News, Press Releases & Constitution
+--------------------------------------------------------------------------------
+
+TABLE: news_articles
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    slug                VARCHAR(160) UNIQUE NOT NULL
+    category            VARCHAR(30) NOT NULL          -- NEWS | PRESS_RELEASE |
+                                                         EVENT_REPORT | ACTIVITY
+    title_en            VARCHAR(250) NOT NULL
+    title_hi            VARCHAR(300) NOT NULL
+    summary             TEXT NULL
+    body                TEXT NOT NULL
+    cover_image_url     VARCHAR(500) NULL
+    org_unit_id         INTEGER FK -> org_units(id) NULL
+    is_featured         BOOLEAN DEFAULT FALSE
+    is_published        BOOLEAN DEFAULT TRUE
+    published_at        DATETIME NOT NULL
+    author_user_id      INTEGER FK -> users(id) NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: cms_pages
+  Purpose: About, History, Ideology, Constitution, Privacy Policy, Terms, President Msg.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    page_key            VARCHAR(80) UNIQUE NOT NULL   -- HOME_PRESIDENT_MSG | HISTORY |
+                                                         IDEOLOGY | CONSTITUTION |
+                                                         OBJECTIVES | PRIVACY_POLICY | TERMS
+    title_en            VARCHAR(200) NOT NULL
+    title_hi            VARCHAR(250) NOT NULL
+    content_en          TEXT NOT NULL
+    content_hi          TEXT NOT NULL
+    updated_by          INTEGER FK -> users(id) NULL
+    updated_at          DATETIME NOT NULL
+
+--------------------------------------------------------------------------------
+3.15 Future Payment Gateway Architecture (DISABLED BY DEFAULT)
+--------------------------------------------------------------------------------
+NOTE: Controlled by system_settings['online_payment_enabled'] = 'false'.
+
+TABLE: payment_orders
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    order_no            VARCHAR(60) UNIQUE NOT NULL
+    purpose             VARCHAR(40) NOT NULL          -- FINAL_MEMBERSHIP_FEE | RENEWAL |
+                                                         VOLUNTARY_DONATION | EVENT_FEE
+    payer_user_id       INTEGER FK -> users(id) NULL
+    payer_name          VARCHAR(150) NOT NULL
+    payer_mobile        VARCHAR(15) NOT NULL
+    reference_type      VARCHAR(40) NULL
+    reference_id        INTEGER NULL
+    amount              DECIMAL(10,2) NOT NULL
+    currency            VARCHAR(10) DEFAULT 'INR'
+    gateway_name        VARCHAR(40) DEFAULT 'DISABLED' -- DISABLED | RAZORPAY | CASHFREE |
+                                                          PHONEPE_UPI | OFFLINE_RECEIPT
+    gateway_order_id    VARCHAR(120) NULL
+    status              VARCHAR(30) DEFAULT 'DISABLED_PENDING'
+                        -- DISABLED_PENDING | CREATED | PAID | FAILED | REFUNDED
+    created_at          DATETIME NOT NULL
+    updated_at          DATETIME NOT NULL
+
+TABLE: payment_transactions
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    order_id            INTEGER FK -> payment_orders(id) NOT NULL
+    gateway_payment_id  VARCHAR(120) NULL
+    payment_method      VARCHAR(30) NULL              -- UPI | CARD | NETBANKING | OFFLINE
+    amount              DECIMAL(10,2) NOT NULL
+    status              VARCHAR(30) NOT NULL
+    receipt_no          VARCHAR(60) UNIQUE NULL
+    raw_webhook_json    TEXT/JSONB NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: payment_refunds
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    transaction_id      INTEGER FK -> payment_transactions(id) NOT NULL
+    refund_amount       DECIMAL(10,2) NOT NULL
+    reason              TEXT NOT NULL
+    gateway_refund_id   VARCHAR(120) NULL
+    status              VARCHAR(25) DEFAULT 'REQUESTED'
+    processed_by        INTEGER FK -> users(id) NULL
+    created_at          DATETIME NOT NULL
+
+--------------------------------------------------------------------------------
+3.16 System Settings, API Integrations, i18n, Audit & Data Privacy
+--------------------------------------------------------------------------------
+
+TABLE: system_settings
+  Purpose: Website, App, Security, Payment disabled flag & retention policies.
+  Columns:
+    setting_key         VARCHAR(100) PK
+    setting_group       VARCHAR(50) NOT NULL          -- WEBSITE | APP | SECURITY |
+                                                         PAYMENT | PRIVACY | MEMBERSHIP
+    setting_value       TEXT NOT NULL
+    description         TEXT NULL
+    updated_by          INTEGER FK -> users(id) NULL
+    updated_at          DATETIME NOT NULL
+
+TABLE: api_integrations
+  Purpose: Credentials metadata (encrypted at rest in prod) & health status for
+           WhatsApp, AI Voice, TTS, SMS OTP, FCM, Google Maps, S3, Email, Payment.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    service_code        VARCHAR(50) UNIQUE NOT NULL   -- WHATSAPP_API | AI_VOICE | TTS |
+                                                         SMS_OTP | PUSH_FCM | GOOGLE_MAPS |
+                                                         CLOUD_STORAGE | EMAIL_SMTP |
+                                                         PAYMENT_GATEWAY | ANALYTICS
+    provider_name       VARCHAR(80) NOT NULL
+    mode                VARCHAR(20) DEFAULT 'SIMULATED' -- SIMULATED | SANDBOX | LIVE | DISABLED
+    endpoint_url        VARCHAR(300) NULL
+    config_json         TEXT/JSONB NOT NULL           -- Non-secret config / masked keys
+    is_enabled          BOOLEAN DEFAULT TRUE
+    last_checked_at     DATETIME NULL
+    updated_by          INTEGER FK -> users(id) NULL
+    updated_at          DATETIME NOT NULL
+
+TABLE: audit_logs
+  Purpose: Immutable audit history of every significant admin/system action.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    actor_user_id       INTEGER NULL
+    actor_name          VARCHAR(150) NULL
+    actor_role          VARCHAR(50) NULL
+    action              VARCHAR(60) NOT NULL          -- CREATE | UPDATE | DELETE |
+                                                         APPROVE | REJECT | EXPORT |
+                                                         LOGIN | CAMPAIGN_LAUNCH | ...
+    module              VARCHAR(60) NOT NULL
+    entity_type         VARCHAR(60) NULL
+    entity_id           VARCHAR(60) NULL
+    before_json         TEXT/JSONB NULL
+    after_json          TEXT/JSONB NULL
+    ip_address          VARCHAR(64) NULL
+    created_at          DATETIME NOT NULL
+  Indexes:
+    IDX_audit_module_time (module, created_at)
+    IDX_audit_actor (actor_user_id, created_at)
+
+TABLE: data_deletion_requests
+  Purpose: DPDP Act compliant right-to-erasure / account deletion workflow.
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    request_no          VARCHAR(50) UNIQUE NOT NULL
+    user_id             INTEGER FK -> users(id) NULL
+    mobile              VARCHAR(15) NOT NULL
+    requester_name      VARCHAR(150) NOT NULL
+    reason              TEXT NULL
+    status              VARCHAR(25) DEFAULT 'REQUESTED' -- REQUESTED | VERIFIED |
+                                                           PROCESSED | REJECTED
+    processed_by        INTEGER FK -> users(id) NULL
+    processed_at        DATETIME NULL
+    created_at          DATETIME NOT NULL
+
+TABLE: i18n_strings
+  Purpose: Dynamic multilingual dictionary (hi, en + future Indian languages).
+  Columns:
+    id                  INTEGER PK AUTO_INCREMENT
+    lang_code           VARCHAR(10) NOT NULL
+    string_key          VARCHAR(150) NOT NULL
+    string_value        TEXT NOT NULL
+    updated_at          DATETIME NOT NULL
+  Unique:
+    UQ_i18n_lang_key (lang_code, string_key)
+
+================================================================================
+4. DATABASE 2: srs_civic (ISOLATED PUBLIC LEADERSHIP & CIVIC ENGAGEMENT DB)
+================================================================================
+ISOLATION GUARANTEE: Physically separate DB. Zero FKs to srs_core members.
+                     Explicit citizen consent required for personal contact.
+
+TABLE: civic_public_profiles
+  Columns: id, slug (UNIQUE), leader_name, designation_title, bio_en, bio_hi,
+           vision_statement, photo_url, constituency_area, office_address,
+           public_email, social_links_json, is_published, updated_at
+
+TABLE: civic_social_work_archive
+  Columns: id, title_en, title_hi, category, area_name, work_date, summary,
+           impact_metrics_json, media_url, source_ref, is_published, created_at
+
+TABLE: civic_public_events
+  Columns: id, title_en, title_hi, event_date, venue, area_name, description,
+           poster_url, status, created_at
+
+TABLE: civic_jan_samasya_records
+  Purpose: Public grievance & civic issue tracking (independent of org members).
+  Columns: id, ref_no (UNIQUE), citizen_name, citizen_mobile, ward_or_area,
+           issue_category, issue_summary, issue_details, photo_url,
+           consent_for_followup (BOOLEAN NOT NULL),
+           status (RECEIVED|VERIFIED|ESCALATED|RESOLVED|CLOSED),
+           resolution_note, created_at, updated_at
+
+TABLE: civic_public_feedback
+  Columns: id, citizen_name, area_name, topic, rating (1..5), feedback_text,
+           consent_recorded (BOOLEAN NOT NULL), created_at
+
+TABLE: civic_press_documents
+  Columns: id, doc_type (PRESS_CLIP|PUBLIC_DOCUMENT|ACTIVITY_REPORT),
+           title_en, title_hi, published_date, summary, file_url, created_at
+
+================================================================================
+5. DATABASE 3: srs_election (ISOLATED FUTURE ELECTION COMPLIANCE DB)
+================================================================================
+ISOLATION GUARANTEE: Physically separate DB. Zero FKs to srs_core members.
+                     No member data may be copied here without explicit consent.
+
+TABLE: election_campaigns
+  Columns: id, campaign_code (UNIQUE), election_type, constituency_name,
+           candidate_name, election_date, spending_limit_inr (DECIMAL),
+           status (PLANNING|ACTIVE|CLOSED|ARCHIVED), created_at
+
+TABLE: election_expense_entries
+  Columns: id, voucher_no (UNIQUE), campaign_id FK -> election_campaigns(id),
+           expense_category (ADVERTISING|VEHICLE|EVENT|PRINTING|DIGITAL_AD|OTHER),
+           vendor_name, vendor_gst_or_pan, expense_date, description,
+           amount_inr (DECIMAL), payment_mode (BANK_TRANSFER|CHEQUE|UPI|CASH),
+           payment_receipt_ref, bill_document_url, mcmc_approval_ref,
+           approval_status (DRAFT|VERIFIED|SUBMITTED_TO_ECI),
+           member_data_used_flag (BOOLEAN DEFAULT FALSE), -- Compliance assertion
+           entered_by_name, created_at
+
+TABLE: election_compliance_documents
+  Columns: id, campaign_id FK -> election_campaigns(id),
+           doc_type (MCMC_CERTIFICATE|FORM_EXPENSE|AFFIDAVIT|VENDOR_CONTRACT|RECEIPT),
+           title, file_url, filed_date, remarks, created_at
+
+TABLE: election_audit_logs
+  Columns: id, actor_name, action, entity_type, entity_id, details_json,
+           created_at
+
+================================================================================
+6. KEY STATE MACHINES & WORKFLOWS
+================================================================================
+
+A. Membership Lifecycle:
+   [Visitor] -> Fill Form + OTP Verify -> temporary_members (PENDING_APPROVAL)
+     -> Admin Actions: Approve Temp (TEMPORARY) | Hold | Reject | Request Correction
+     -> National Head Office Review -> FEE_PENDING (or EXEMPTED while online pay OFF)
+     -> Fee Verification (Manual/Receipt now; Gateway later)
+     -> Promote to final_members (ACTIVE)
+        * Issues Permanent Member No (SRS-FIN-...)
+        * Issues Final QR Digital ID Card (distinct design from Temp card)
+        * Issues Final Membership Certificate
+     -> Optional: Hold | Renew | Deactivate
+
+B. Appointment & Vacancy Lifecycle:
+   position_allocations (approved_count = N)
+     -> Vacant Slots = approved_count - COUNT(appointments WHERE status='ACTIVE')
+     -> Online Application (appointment_applications) -> Authorized Approval
+     -> Insert appointments (status='ACTIVE', unique seat_slot_no 1..N)
+     -> Generates Unique Appointment Number + QR Letter
+     -> Replacement marks old row status='REPLACED' and sets previous_appointment_id
+     -> Expiry job marks past tenure_end rows status='EXPIRED' (slot becomes VACANT)
+
+C. Event -> Targeting -> AI Call / WhatsApp -> RSVP -> QR Attendance:
+   events created -> Select District/Org members -> event_invitees
+     -> Launch WhatsApp Campaign (consent + opt-out checked) -> Interactive Reply
+        (1=ATTENDING, 2=NOT_ATTENDING+reason, 3=NOT_SURE) -> updates event_rsvps
+     -> Launch AI Call Campaign ("CALL ALL SELECTED MEMBERS")
+        (consent + DNC checked; DLT/TRAI caller ID logged) -> updates ai_call_logs
+     -> Venue Day: QR Check-in -> inserts event_attendance (SEPARATE from event_rsvps)
+
+D. Central Media Gallery (Single Upload):
+   Media Incharge uploads file ONCE (SHA-256 duplicate check) + links event_id
+     + org_unit_id (materialized_path = /1/2/5/) -> approval_status='PENDING'
+     -> Admin Approves -> approval_status='APPROVED'
+     -> Instantly visible in District, State, National & Event galleries!
+
+================================================================================
+7. CRITICAL DATABASE CONSTRAINTS, INDEXES & DATA INTEGRITY INVARIANTS
+================================================================================
+
+  1. Duplicate Prevention: UNIQUE(mobile) on users, temporary_members, final_members.
+  2. Single Active Office Bearer Per Seat:
+     UNIQUE INDEX UQ_active_seat_slot ON appointments(allocation_id, seat_slot_no)
+       WHERE status = 'ACTIVE'
+  3. Media Duplicate Detection: UNIQUE(sha256_hash) on media_assets.
+  4. Fast Subtree Filtering: INDEX on org_units(materialized_path) and
+     media_assets(approval_status, materialized_path).
+  5. Idempotent Invitations / RSVPs / Check-ins:
+     UNIQUE(event_id, member_mobile) on event_invitees, event_rsvps, event_attendance.
+  6. Database Isolation: ZERO cross-DB foreign keys between srs_core, srs_civic,
+     and srs_election.
+  7. Soft/Audited Deactivation: Accounts and appointments are deactivated/revoked
+     with audit reasons rather than hard-deleted (except approved DPDP erasures).
+
+================================================================================
+8. RBAC SCOPE MATRIX (8-TIER HIERARCHY ENFORCEMENT)
+================================================================================
+
+  Role             | Geographic Scope   | Core Capabilities
+  -----------------+--------------------+---------------------------------------
+  SUPER_ADMIN      | GLOBAL (All DBs)   | All 30 modules, Settings, APIs, RBAC,
+                   |                    | Audit, Backups, Civic, Election
+  NATIONAL_ADMIN   | /1/ (All India)    | Final Membership HO Approval, National
+                   |                    | Events, AI Call, WhatsApp, Vacancies
+  STATE_ADMIN      | /1/<stateId>/      | Own State units, members, events,
+                   |                    | appointments, notices, media approval
+  DISTRICT_ADMIN   | /1/<st>/<dist>/    | Own District team, vacancies, events,
+                   |                    | RSVP/QR attendance, complaints
+  ASSEMBLY_ADMIN   | /1/.. /<asm>/      | Own Assembly members, mandals, events
+  MANDAL_ADMIN     | /1/.. /<mnd>/      | Own Mandal wards, workers, RSVP
+  WARD_ADMIN       | /1/.. /<ward>/     | Own Ward/Gram Panchayat workers
+  MEDIA_INCHARGE   | Assigned Unit Path | Upload media, draft news (no approve)
+  MEMBER           | Self Only          | Profile, ID Card, Directory view,
+                   |                    | RSVP, Notices, Group Chat, Help/Cmp,
+                   |                    | Consent & DNC settings
+
+================================================================================
+9. SCALABILITY, BACKUP, RECOVERY & COMPLIANCE NOTES
+================================================================================
+
+  - Production PostgreSQL: Partition high-volume append tables (audit_logs,
+    ai_call_logs, whatsapp_message_logs, login_history, chat_messages) by month.
+  - Read Replicas: Route Analytics, Directories, Public Website, and Media
+    Galleries to read replicas; route writes to primary + PgBouncer pooling.
+  - Caching: Redis for OTP TTL, rate limiting, public CMS, org tree cache,
+    and BullMQ/queue workers for bulk AI Calling & WhatsApp campaigns.
+  - Storage: S3-compatible private/public buckets with CDN for photos/videos/PDFs.
+  - Backups: Automated nightly encrypted pg_dump / WAL PITR to off-site region
+    with quarterly restore drills (RPO <= 15m, RTO <= 60m).
+  - Legal Compliance Built-In:
+      * TRAI / DLT / CLI caller identification & AI automated disclosure
+      * Explicit Consent + DNC / Opt-Out enforcement before every outbound call/msg
+      * WhatsApp Business Policy approved templates & opt-out keywords ("STOP")
+      * Indian DPDP Act consent logs, retention policies & deletion request flow
+      * ECI / MCMC separation for future election expense compliance
+      * Complete source code, DB, domain & infra ownership stays with Organization
+
+================================================================================
+10. COMPLETE REST API ENDPOINT MAPPING SUMMARY (Prefix: /api/v1)
+================================================================================
+
+  Auth & Security      : POST /auth/otp/send, /auth/otp/verify, /auth/register-temp,
+                         /auth/login, GET /auth/me, GET /auth/login-history
+  Org Hierarchy        : GET/POST/PUT /org/levels, /org/units, GET /org/directory/:id
+  Membership           : GET /members/temporary, POST /members/temporary/:id/action,
+                         GET /members/final, POST /members/promote,
+                         GET /members/status-lookup?q=, GET /members/rules,
+                         PUT /members/rules/:type, GET/PUT /members/consents
+  Digital ID & QR      : GET /cards/member/:tier/:id, GET /verify/:qrToken,
+                         GET /cards/:id/certificate-pdf
+  Positions & Vacancy  : GET/POST /positions, GET/POST /allocations,
+                         GET /vacancies/summary, GET /vacancies/district/:id,
+                         GET/POST /appointments/apply, GET/POST /appointments,
+                         POST /appointments/:id/revoke, GET /appointments/:id/letter-pdf
+  Events / RSVP / Att  : GET/POST/PUT /events, GET /events/:id/eligible-members,
+                         POST /events/:id/invite, GET/POST /events/:id/rsvp,
+                         POST /events/:id/attendance/qr-checkin,
+                         GET /events/:id/reports/export?format=xlsx|pdf
+  AI Voice Calling     : GET/POST /ai-calls/campaigns,
+                         POST /ai-calls/campaigns/:id/launch,
+                         GET /ai-calls/campaigns/:id/logs,
+                         GET /ai-calls/dnc-list
+  WhatsApp Automation  : GET/POST /whatsapp/templates, GET/POST /whatsapp/campaigns,
+                         POST /whatsapp/campaigns/:id/launch,
+                         POST /webhooks/whatsapp (interactive button replies -> RSVP)
+  Central Media        : GET /media?scope=national|state|district|event&unitId=,
+                         POST /media/upload (multipart + SHA-256 dedupe),
+                         POST /media/:id/approve, DELETE /media/:id
+  Notices              : GET/POST /notices, POST /notices/:id/read, POST /notices/:id/archive
+  Group Chat           : GET/POST /chat/groups, GET/POST /chat/groups/:id/messages,
+                         POST /chat/messages/:id/report, DELETE /chat/messages/:id,
+                         POST /chat/groups/:id/mute
+  Social Service       : GET/POST /social-services, PATCH /social-services/:id
+  Complaints           : GET/POST /complaints, GET /complaints/track/:trackingNo,
+                         PATCH /complaints/:id
+  CMS & News           : GET/POST/PUT /news, GET/PUT /cms/:pageKey
+  Analytics & Reports  : GET /analytics/dashboard, GET /reports/:type/export?format=xlsx|pdf
+  Payments (Disabled)  : GET /payments/config, POST /payments/orders (returns 403 while OFF)
+  Admin / System       : GET/PUT /settings, GET/PUT /integrations, GET /audit-logs,
+                         GET/POST /privacy/deletion-requests, GET /i18n/:lang,
+                         GET/POST /admin/users, GET /admin/roles, POST /admin/backup
+  Civic DB (Isolated)  : GET/POST/PATCH /civic/profile, /civic/social-work,
+                         /civic/events, /civic/jan-samasya, /civic/feedback, /civic/docs
+  Election DB(Isolated): GET/POST/PATCH /election/campaigns, /election/expenses,
+                         /election/documents, /election/audit-logs,
+                         GET /election/compliance-summary
+
+================================================================================
+END OF MASTER SCHEMA DESIGN STRUCTURE - SHIV RASHTRA SENA (v2.0)
+================================================================================

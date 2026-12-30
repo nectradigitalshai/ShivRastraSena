@@ -1,0 +1,25 @@
+{
+  "name": "shiv-rashtra-sena-backend",
+  "version": "2.0.0",
+  "description": "Shiv Rashtra Sena Digital Organization Management System — Central Node.js REST API",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "multer": "^1.4.5-lts.1",
+    "pdfkit": "^0.16.0",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
