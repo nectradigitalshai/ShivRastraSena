@@ -27,7 +27,7 @@ export default function Navbar() {
     : lang === 'en'
       ? (siteSettings.org_name_en || t.brand)
       : t.brand;
-  const ribbonTagline = (lang === 'hi' || lang === 'en') ? (siteSettings.tagline || t.tagline) : t.tagline;
+  const ribbonTagline = lang === 'en' ? (siteSettings.tagline || t.tagline) : t.tagline;
   const ribbonSuffix = siteSettings.ribbon_suffix_hi || 'राष्ट्रीय मुख्यालय से ग्राम पंचायत तक';
   const pathname = usePathname();
   const [open, setOpen] = useState(false);

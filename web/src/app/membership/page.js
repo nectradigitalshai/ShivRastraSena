@@ -343,7 +343,10 @@ export default function MembershipPage() {
 
         {paymentCfg && !paymentCfg.onlinePaymentEnabled && (
           <div className="mt-5 flex items-center gap-2 rounded-xl border border-[#E2BB80] bg-[#FFF6E0] px-4 py-2.5 text-xs font-semibold text-[#7A3F06]">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-[#EE6600]" /> {paymentCfg.notice}
+            <ShieldAlert className="h-4 w-4 shrink-0 text-[#EE6600]" />
+            {isHi
+              ? 'ऑनलाइन भुगतान वर्तमान में बंद है। भविष्य में UPI एवं पेमेंट गेटवे जोड़ने हेतु प्रणाली तैयार है।'
+              : 'Online payment is currently disabled. Architecture is ready for future UPI & Payment Gateway integration.'}
           </div>
         )}
       </section>
@@ -517,7 +520,7 @@ export default function MembershipPage() {
                   </div>
                   <div>
                     <h2 suppressHydrationWarning className="text-sm font-extrabold text-[#4A0B13]">
-                      {lang === 'hi' ? '3. संपूर्ण भारत पता चयन (Search Enabled)' : '3. All-India Location Hierarchy (All Searchable)'}
+                      {lang === 'hi' ? '3. संपूर्ण भारत पता चयन (खोज सुविधा सहित)' : '3. All-India Location Hierarchy (All Searchable)'}
                     </h2>
                     <p className="text-[11px] text-[#7E4D37]">
                       {lang === 'hi'
