@@ -166,11 +166,13 @@ export default function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3.5">
-              <Link href="/membership" className="btn-primary px-6 py-3 text-sm">
-                {lang === 'hi' ? (siteSettings.hero_cta_primary_hi || 'निःशुल्क सदस्यता के लिए आवेदन करें') : (siteSettings.hero_cta_primary_en || 'Apply for Free Membership')} <ArrowRight className="h-4 w-4" />
+              <Link href="/membership" className="btn-primary max-w-full px-6 py-3 text-center text-sm leading-snug">
+                <span>{lang === 'hi' ? (siteSettings.hero_cta_primary_hi || 'निःशुल्क सदस्यता के लिए आवेदन करें') : (siteSettings.hero_cta_primary_en || 'Apply for Free Membership')}</span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </Link>
-              <Link href="/directory" className="btn-outline px-5 py-3 text-sm">
-                <MapPin className="h-4 w-4 text-[#C24B00]" /> {lang === 'hi' ? (siteSettings.hero_cta_secondary_hi || 'अपना संगठन देखें') : (siteSettings.hero_cta_secondary_en || 'Explore Organization')}
+              <Link href="/directory" className="btn-outline max-w-full px-5 py-3 text-center text-sm leading-snug">
+                <MapPin className="h-4 w-4 shrink-0 text-[#C24B00]" />
+                <span>{lang === 'hi' ? (siteSettings.hero_cta_secondary_hi || 'अपना संगठन देखें') : (siteSettings.hero_cta_secondary_en || 'Explore Organization')}</span>
               </Link>
             </div>
           </div>
@@ -182,11 +184,11 @@ export default function HomePage() {
                 {/* Top refined rounded crown accent bar */}
                 <div className={`mx-3 h-1 rounded-b-full bg-gradient-to-r ${k.accentBar} -mt-5 mb-4`} />
 
-                <div className="flex items-start justify-between gap-3">
-                  <div className={`depth-icon flex h-12 w-12 items-center justify-center rounded-xl ${k.iconBg}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className={`depth-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${k.iconBg}`}>
                     <k.icon className="h-6 w-6" />
                   </div>
-                  <span className={`depth-text rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase backdrop-blur-sm ${k.tagCls}`}>
+                  <span className={`depth-text max-w-[65%] rounded-full border px-2 py-0.5 text-center text-[9.5px] font-bold leading-tight tracking-wide uppercase backdrop-blur-sm sm:px-2.5 sm:text-[10px] ${k.tagCls}`}>
                     {k.tag}
                   </span>
                 </div>
