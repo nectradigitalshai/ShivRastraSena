@@ -50,18 +50,22 @@ pm2 save
 
 echo "=== [6/6] Configuring Nginx for $DOMAIN ==="
 if [ -d /etc/nginx/sites-available ] && [ -d /etc/nginx/sites-enabled ]; then
-  $SUDO cp "$APP_DIR/deploy/nginx-sena.aryanexplus.io.conf" "/etc/nginx/sites-available/$DOMAIN"
-  $SUDO ln -sfn "/etc/nginx/sites-available/$DOMAIN" "/etc/nginx/sites-enabled/$DOMAIN"
+  if [ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ] && [ -f "/etc/nginx/sites-available/$DOMAIN" ]; then
+    echo "HTTPS SSL already active for $DOMAIN — preserving existing SSL Nginx config."
+  else
+    $SUDO cp "$APP_DIR/deploy/nginx-sena.aryanexplus.io.conf" "/etc/nginx/sites-available/$DOMAIN"
+    $SUDO ln -sfn "/etc/nginx/sites-available/$DOMAIN" "/etc/nginx/sites-enabled/$DOMAIN"
+  fi
   $SUDO nginx -t
   $SUDO systemctl reload nginx
 else
   echo "WARN: /etc/nginx/sites-available not found; copy deploy/nginx-sena.aryanexplus.io.conf manually."
 fi
 
-sleep 3
+sleep 4
 echo "=== Smoke Checks ==="
 curl -fsS http://127.0.0.1:4500/api/health && echo ""
-curl -fsSI http://127.0.0.1:3000/ | head -n 5
+curl -fsSI http://127.0.0.1:3500/ | head -n 5
 curl -fsSI "http://$DOMAIN/" | head -n 5 || true
 
 echo ""

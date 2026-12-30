@@ -18,7 +18,7 @@ module.exports = {
       name: 'srs-web',
       cwd: '/var/www/sena.aryanexplus.io/web',
       script: './node_modules/next/dist/bin/next',
-      args: 'start -p 3000 -H 127.0.0.1',
+      args: 'start -p 3500 -H 127.0.0.1',
       instances: 1,
       exec_mode: 'fork',
       autorestart: true,
@@ -26,7 +26,7 @@ module.exports = {
       max_memory_restart: '768M',
       env: {
         NODE_ENV: 'production',
-        PORT: 3000,
+        PORT: 3500,
         BACKEND_URL: 'http://127.0.0.1:4500',
       },
     },
