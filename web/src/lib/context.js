@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useContext, useState, useEffect } from 'react';
 import { apiFetch, getStoredUser, getToken, setStoredUser, setToken } from './api';
-import { VALID_LANG_CODES, getDict } from './languages';
+import { VALID_LANG_CODES, getDict, getLangMeta } from './languages';
 
 const AppContext = createContext(null);
 
@@ -49,6 +49,10 @@ export function AppProvider({ children }) {
     if (savedLang && VALID_LANG_CODES.has(savedLang)) {
       setLangState(savedLang);
       document.documentElement.lang = savedLang;
+      document.documentElement.dir = getLangMeta(savedLang).rtl ? 'rtl' : 'ltr';
+    } else {
+      document.documentElement.lang = 'en';
+      document.documentElement.dir = 'ltr';
     }
     if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('srs_admin_unlocked') === '1') {
       setAdminUnlocked(true);
@@ -80,6 +84,7 @@ export function AppProvider({ children }) {
     localStorage.setItem('srs_lang', next);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = next;
+      document.documentElement.dir = getLangMeta(next).rtl ? 'rtl' : 'ltr';
     }
     setLangState(next);
   };

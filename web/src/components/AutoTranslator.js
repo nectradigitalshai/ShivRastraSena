@@ -4,13 +4,21 @@ import { usePathname } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
 import { useApp } from '@/lib/context';
 
-const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'INPUT', 'TEXTAREA', 'SELECT', 'OPTION']);
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'INPUT', 'TEXTAREA', 'SELECT']);
+const ATTR_TAGS_SELECTOR = 'input[placeholder], textarea[placeholder], [title], [aria-label]';
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
 const LETTER_RE = /[\p{L}]/u;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_RE = /^https?:\/\//i;
 const SHORT_ACRONYM_RE = /^[A-Z0-9._-]{1,4}$/;
 const SNAKE_ENUM_RE = /^[A-Z][A-Z0-9_]{2,}$/;
+
+// Per-node memory so switching between ANY of 26 languages stays 100% pure & React-safe
+const origTextMap = new WeakMap();
+const lastWrittenMap = new WeakMap();
+const origAttrMap = new WeakMap();       // el -> { attr: origVal }
+const lastAttrWrittenMap = new WeakMap(); // el -> { attr: lastWritten }
+const clientCache = new Map();
 
 function stripMarkup(str) {
   return String(str || '')
@@ -19,19 +27,23 @@ function stripMarkup(str) {
     .trim();
 }
 
-// Per-node memory so switching between ANY languages stays 100% pure & React-safe
-const origTextMap = new WeakMap();
-const lastWrittenMap = new WeakMap();
-const clientCache = new Map();
-
-function shouldSkipElement(el) {
+function shouldSkipElement(el, allowOption = false) {
   let cur = el;
   while (cur && cur !== document.body) {
-    if (SKIP_TAGS.has(cur.tagName)) return true;
+    if (cur.tagName === 'OPTION') {
+      if (!allowOption) return true;
+    } else if (SKIP_TAGS.has(cur.tagName)) {
+      if (!(allowOption && cur.tagName === 'SELECT')) return true;
+    }
     if (cur.classList?.contains('notranslate') || cur.getAttribute?.('translate') === 'no') return true;
     cur = cur.parentElement;
   }
   return false;
+}
+
+function emitTranslating(active) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('srs:translating', { detail: { active } }));
 }
 
 function collectTextNodes(roots) {
@@ -42,32 +54,56 @@ function collectTextNodes(roots) {
     let node;
     while ((node = walker.nextNode())) {
       const parent = node.parentElement;
-      if (!parent || shouldSkipElement(parent)) continue;
+      if (!parent) continue;
+      const isOption = parent.tagName === 'OPTION';
+      if (shouldSkipElement(parent, isOption)) continue;
       const currentVal = node.nodeValue || '';
       const trimmed = currentVal.trim();
-      if (!trimmed || trimmed.length > 480 || !LETTER_RE.test(trimmed) || EMAIL_RE.test(trimmed) || URL_RE.test(trimmed)) continue;
+      if (!trimmed || trimmed.length > 2000 || !LETTER_RE.test(trimmed) || EMAIL_RE.test(trimmed) || URL_RE.test(trimmed)) continue;
 
-      // Capture pristine source text; if React updated this text node independently, refresh source!
       const prevWritten = lastWrittenMap.get(node);
       if (!origTextMap.has(node) || currentVal !== prevWritten) {
         origTextMap.set(node, currentVal);
       }
-
       nodes.push(node);
     }
   }
   return nodes;
 }
 
+function collectAttrTargets(roots) {
+  const items = [];
+  for (const root of roots) {
+    if (!root) continue;
+    const els = root.querySelectorAll(ATTR_TAGS_SELECTOR);
+    for (const el of els) {
+      if (el.classList?.contains('notranslate') || el.getAttribute?.('translate') === 'no') continue;
+      if (el.closest?.('.notranslate, [translate="no"]')) continue;
+      let oMap = origAttrMap.get(el);
+      let wMap = lastAttrWrittenMap.get(el);
+      if (!oMap) { oMap = {}; origAttrMap.set(el, oMap); }
+      if (!wMap) { wMap = {}; lastAttrWrittenMap.set(el, wMap); }
+
+      for (const attr of ['placeholder', 'title', 'aria-label']) {
+        if (!el.hasAttribute(attr)) continue;
+        const val = el.getAttribute(attr) || '';
+        const trimmed = val.trim();
+        if (!trimmed || trimmed.length > 240 || !LETTER_RE.test(trimmed) || EMAIL_RE.test(trimmed) || URL_RE.test(trimmed)) continue;
+        if (oMap[attr] === undefined || val !== wMap[attr]) {
+          oMap[attr] = val;
+        }
+        items.push({ el, attr, origRaw: oMap[attr], origTrim: oMap[attr].trim() });
+      }
+    }
+  }
+  return items;
+}
+
 function needsTranslation(origTrimmed, targetLang) {
-  // Never machine-translate short uppercase acronyms (DJ, QR, OTP, AI, RSVP, DNC, DB, API, SMS, PDF, etc.) or enum codes
   if (SHORT_ACRONYM_RE.test(origTrimmed) || SNAKE_ENUM_RE.test(origTrimmed)) return false;
   const hasDevanagari = DEVANAGARI_RE.test(origTrimmed);
-  // In Hindi mode, skip anything already containing Devanagari (prevents mangling mixed Hindi/technical labels)
   if (targetLang === 'hi') return !hasDevanagari;
-  // In English mode, skip text already in Latin (translate Hindi DB cards -> English)
   if (targetLang === 'en') return hasDevanagari;
-  // In every regional state language (mr, bn, or, ta, te, gu, kn, ml, pa, ...), translate ALL text
   return true;
 }
 
@@ -91,7 +127,7 @@ export default function AutoTranslator() {
         document.querySelector('footer'),
       ].filter(Boolean);
 
-      // If <header> switched back to a native-dict language (`notranslate`), restore any previously translated header nodes!
+      // Restore any previously translated <header> text when switching back to a native-dict language (`notranslate`)
       const headerEl = document.querySelector('header');
       if (headerEl?.classList?.contains('notranslate')) {
         const hw = document.createTreeWalker(headerEl, NodeFilter.SHOW_TEXT);
@@ -108,8 +144,11 @@ export default function AutoTranslator() {
       }
 
       const nodes = collectTextNodes(roots);
-      const pendingByOrig = new Map();
-      const toFetch = [];
+      const attrs = collectAttrTargets(roots);
+
+      const pendingText = new Map();
+      const pendingAttr = new Map();
+      const toFetchSet = new Set();
 
       for (const node of nodes) {
         const origRaw = origTextMap.get(node) || node.nodeValue || '';
@@ -117,7 +156,6 @@ export default function AutoTranslator() {
         if (!origTrim) continue;
 
         if (!needsTranslation(origTrim, target)) {
-          // Restore pristine source text if previously translated into another language
           if (node.nodeValue !== origRaw) {
             node.nodeValue = origRaw;
             lastWrittenMap.set(node, origRaw);
@@ -136,42 +174,80 @@ export default function AutoTranslator() {
           continue;
         }
 
-        if (!pendingByOrig.has(origTrim)) {
-          pendingByOrig.set(origTrim, []);
-          toFetch.push(origTrim);
-        }
-        pendingByOrig.get(origTrim).push({ node, origRaw });
+        if (!pendingText.has(origTrim)) pendingText.set(origTrim, []);
+        pendingText.get(origTrim).push({ node, origRaw });
+        toFetchSet.add(origTrim);
       }
 
-      if (toFetch.length === 0) return;
-
-      // Batch in chunks of 35 so visible page translates quickly & smoothly
-      for (let i = 0; i < toFetch.length; i += 35) {
-        if (myRun !== runIdRef.current) return;
-        const batch = toFetch.slice(i, i + 35);
-        try {
-          const res = await apiFetch('/translate', {
-            method: 'POST',
-            body: { target, texts: batch },
-          });
-          if (myRun !== runIdRef.current) return;
-          const map = res?.translations || {};
-          for (const [origTrim, rawTranslated] of Object.entries(map)) {
-            if (typeof rawTranslated !== 'string') continue;
-            const translated = stripMarkup(rawTranslated);
-            if (!translated) continue;
-            clientCache.set(`${target}::${origTrim}`, translated);
-            const entries = pendingByOrig.get(origTrim) || [];
-            for (const { node, origRaw } of entries) {
-              if (!node.isConnected) continue;
-              const nextVal = origRaw.replace(origTrim, translated);
-              node.nodeValue = nextVal;
-              lastWrittenMap.set(node, nextVal);
-            }
+      for (const item of attrs) {
+        const { el, attr, origRaw, origTrim } = item;
+        if (!needsTranslation(origTrim, target)) {
+          if (el.getAttribute(attr) !== origRaw) {
+            el.setAttribute(attr, origRaw);
+            lastAttrWrittenMap.get(el)[attr] = origRaw;
           }
-        } catch {
-          // Silently retain source text if network/translation service is unavailable
+          continue;
         }
+
+        const cacheKey = `${target}::${origTrim}`;
+        if (clientCache.has(cacheKey)) {
+          const cached = clientCache.get(cacheKey);
+          const nextVal = origRaw.replace(origTrim, cached);
+          if (el.getAttribute(attr) !== nextVal) {
+            el.setAttribute(attr, nextVal);
+            lastAttrWrittenMap.get(el)[attr] = nextVal;
+          }
+          continue;
+        }
+
+        if (!pendingAttr.has(origTrim)) pendingAttr.set(origTrim, []);
+        pendingAttr.get(origTrim).push(item);
+        toFetchSet.add(origTrim);
+      }
+
+      const toFetch = Array.from(toFetchSet);
+      if (toFetch.length === 0) {
+        emitTranslating(false);
+        return;
+      }
+
+      emitTranslating(true);
+      try {
+        for (let i = 0; i < toFetch.length; i += 60) {
+          if (myRun !== runIdRef.current) return;
+          const batch = toFetch.slice(i, i + 60);
+          try {
+            const res = await apiFetch('/translate', {
+              method: 'POST',
+              body: { target, texts: batch },
+            });
+            if (myRun !== runIdRef.current) return;
+            const map = res?.translations || {};
+            for (const [origTrim, rawTranslated] of Object.entries(map)) {
+              if (typeof rawTranslated !== 'string') continue;
+              const translated = stripMarkup(rawTranslated);
+              if (!translated) continue;
+              clientCache.set(`${target}::${origTrim}`, translated);
+
+              for (const { node, origRaw } of (pendingText.get(origTrim) || [])) {
+                if (!node.isConnected) continue;
+                const nextVal = origRaw.replace(origTrim, translated);
+                node.nodeValue = nextVal;
+                lastWrittenMap.set(node, nextVal);
+              }
+              for (const { el, attr, origRaw } of (pendingAttr.get(origTrim) || [])) {
+                if (!el.isConnected) continue;
+                const nextVal = origRaw.replace(origTrim, translated);
+                el.setAttribute(attr, nextVal);
+                lastAttrWrittenMap.get(el)[attr] = nextVal;
+              }
+            }
+          } catch {
+            // Silently retain source text if network/translation service is temporarily unavailable
+          }
+        }
+      } finally {
+        if (myRun === runIdRef.current) emitTranslating(false);
       }
     };
 
@@ -182,14 +258,11 @@ export default function AutoTranslator() {
       }, delay);
     };
 
-    // Wait briefly so React commits its own updates on route/lang switch first
     schedule(30);
 
-    // Watch async API content (Gallery cards, Events, News, Directory, Notices, etc.)
+    // Watch async API content (Gallery cards, Events, News, Directory, Admin panels, etc.)
     const mainEl = document.querySelector('main');
-    const observer = mainEl
-      ? new MutationObserver(() => schedule(80))
-      : null;
+    const observer = mainEl ? new MutationObserver(() => schedule(90)) : null;
     if (observer && mainEl) {
       observer.observe(mainEl, { childList: true, subtree: true });
     }

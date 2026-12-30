@@ -41,10 +41,15 @@ const VALID_TARGETS = new Set([
   'mai', 'ne', 'kok', 'gom', 'sa', 'doi', 'ks', 'sd', 'mni', 'brx', 'sat', 'lus', 'kha', 'bo',
 ]);
 
-// MyMemory target code fallbacks where helpful
+// MyMemory target code fallbacks where helpful for regional Indian languages
 const TARGET_FALLBACKS = {
   kok: ['gom', 'mr'],
   brx: ['hi'],
+  mai: ['hi'],
+  doi: ['hi'],
+  sat: ['hi', 'bn'],
+  mni: ['bn'],
+  bo: ['hi'],
   kha: ['en'],
 };
 
@@ -62,11 +67,35 @@ function stripMarkup(str) {
 }
 
 function shouldSkipText(text) {
-  if (!text || text.length > 480) return true;
+  if (!text || text.length > 2000) return true;
   if (!/[\p{L}]/u.test(text)) return true;
   if (EMAIL_RE.test(text) || URL_RE.test(text)) return true;
   if (SHORT_ACRONYM_RE.test(text) || SNAKE_ENUM_RE.test(text)) return true;
   return false;
+}
+
+function splitLongText(text, maxLen = 400) {
+  if (text.length <= maxLen) return [text];
+  const sentences = text.split(/(?<=[.!?।])\s+/);
+  const chunks = [];
+  let cur = '';
+  for (const s of sentences) {
+    if ((cur ? `${cur} ${s}` : s).length <= maxLen) {
+      cur = cur ? `${cur} ${s}` : s;
+    } else {
+      if (cur) chunks.push(cur);
+      if (s.length <= maxLen) {
+        cur = s;
+      } else {
+        for (let i = 0; i < s.length; i += maxLen) {
+          chunks.push(s.slice(i, i + maxLen));
+        }
+        cur = '';
+      }
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
 }
 
 function detectSourceLang(text) {
@@ -112,16 +141,29 @@ async function translateSingle(text, target) {
   const key = `${target}::${trimmed}`;
   if (cache.has(key)) return stripMarkup(cache.get(key));
 
-  let translated = await fetchMyMemory(trimmed, src, target);
-  if (!isUsefulTranslation(trimmed, translated) && TARGET_FALLBACKS[target]) {
-    for (const alt of TARGET_FALLBACKS[target]) {
-      if (alt === src) continue;
-      translated = await fetchMyMemory(trimmed, src, alt);
-      if (isUsefulTranslation(trimmed, translated)) break;
+  let translated = '';
+  const parts = splitLongText(trimmed, 400);
+  const outParts = [];
+  let anyChanged = false;
+  for (const part of parts) {
+    let tPart = await fetchMyMemory(part, src, target);
+    if (!isUsefulTranslation(part, tPart) && TARGET_FALLBACKS[target]) {
+      for (const alt of TARGET_FALLBACKS[target]) {
+        if (alt === src) continue;
+        tPart = await fetchMyMemory(part, src, alt);
+        if (isUsefulTranslation(part, tPart)) break;
+      }
+    }
+    if (isUsefulTranslation(part, tPart)) {
+      outParts.push(stripMarkup(tPart));
+      anyChanged = true;
+    } else {
+      outParts.push(part);
     }
   }
+  translated = outParts.join(' ');
 
-  if (translated && !/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR/i.test(translated)) {
+  if (anyChanged && translated && !/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR/i.test(translated)) {
     const cleaned = stripMarkup(translated);
     if (cleaned) {
       cache.set(key, cleaned);
@@ -146,12 +188,12 @@ router.post('/', async (req, res) => {
       texts
         .filter((t) => typeof t === 'string')
         .map((t) => t.trim())
-        .filter((t) => t.length > 0 && t.length <= 480)
+        .filter((t) => t.length > 0 && t.length <= 2000)
     )
-  ).slice(0, 45);
+  ).slice(0, 80);
 
   const translations = {};
-  const CONCURRENCY = 5;
+  const CONCURRENCY = 6;
   for (let i = 0; i < unique.length; i += CONCURRENCY) {
     const chunk = unique.slice(i, i + CONCURRENCY);
     const results = await Promise.all(chunk.map((t) => translateSingle(t, target)));

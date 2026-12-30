@@ -15,8 +15,8 @@ export default function Footer() {
     : (siteSettings.footer_copyright || 'Shiv Rashtra Sena • All Rights Reserved • Online Payment Disabled (Architecture Ready) • Complete Source Ownership Retained by Organization');
   return (
     <footer className="no-print mt-16 border-t-2 border-[#C8A15A]/75 bg-gradient-to-b from-[#4A0B13] to-[#2B0409] text-[#F2E3C9]">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-4">
-        <div>
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-2 lg:grid-cols-4">
+        <div className="min-w-0">
           <div className="mb-3 flex items-center gap-2.5">
             <img src="/logo.webp" alt="Shiv Rashtra Sena Logo" className="h-11 w-11 object-contain drop-shadow" />
             <span className="text-lg font-extrabold text-[#FFF4DC]">{t.brand}</span>

@@ -4,12 +4,19 @@ import { Globe, ChevronDown, Check, Search } from 'lucide-react';
 import { INDIAN_LANGUAGES, getLangMeta } from '@/lib/languages';
 import { useApp } from '@/lib/context';
 
-export default function LanguageSelector({ mobile = false, onSelect }) {
+export default function LanguageSelector({ mobile = false, compact = false, onSelect }) {
   const { lang, setLang } = useApp();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [translating, setTranslating] = useState(false);
   const wrapRef = useRef(null);
   const activeMeta = getLangMeta(lang);
+
+  useEffect(() => {
+    const onTranslating = (e) => setTranslating(Boolean(e?.detail?.active));
+    window.addEventListener('srs:translating', onTranslating);
+    return () => window.removeEventListener('srs:translating', onTranslating);
+  }, []);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -54,19 +61,19 @@ export default function LanguageSelector({ mobile = false, onSelect }) {
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#C8A15A]/60 bg-[#5C121C] px-3 py-1.5 text-xs font-semibold text-[#F6DDA6] transition hover:bg-[#711824] ${
+        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#C8A15A]/60 bg-[#5C121C] px-2 py-1.5 text-[11px] font-semibold text-[#F6DDA6] transition hover:bg-[#711824] sm:gap-1.5 sm:px-2.5 sm:text-xs ${
           mobile ? 'w-full justify-between py-2' : ''
         }`}
         title={`${activeMeta.native} (${activeMeta.name}) — Select State Language`}
       >
-        <span className="inline-flex items-center gap-1.5">
-          <Globe className="h-3.5 w-3.5 shrink-0 text-[#F5D696]" />
-          <span className={mobile ? '' : 'max-w-[150px] truncate'}>
+        <span className="inline-flex min-w-0 items-center gap-1 sm:gap-1.5">
+          <Globe className={`h-3.5 w-3.5 shrink-0 text-[#F5D696] ${translating ? 'animate-spin' : ''}`} />
+          <span className={mobile ? 'truncate' : compact ? 'max-w-[78px] truncate sm:max-w-[110px] 2xl:max-w-[140px]' : 'max-w-[150px] truncate'}>
             {mobile ? `${activeMeta.native} (${activeMeta.name})` : activeMeta.native}
           </span>
         </span>
         <ChevronDown
-          className={`h-3.5 w-3.5 text-[#F5D696] transition-transform duration-200 ${
+          className={`h-3.5 w-3.5 shrink-0 text-[#F5D696] transition-transform duration-200 ${
             open ? 'rotate-180' : ''
           }`}
         />
@@ -76,7 +83,7 @@ export default function LanguageSelector({ mobile = false, onSelect }) {
         <div
           role="listbox"
           className={`z-50 mt-2 overflow-hidden rounded-2xl border border-[#C8A15A] bg-[#FFFDF7] text-[#4A0B13] shadow-2xl ${
-            mobile ? 'relative w-full' : 'absolute right-0 top-full w-80'
+            mobile ? 'relative w-full' : 'absolute end-0 top-full w-[min(20rem,calc(100vw-1.5rem))]'
           }`}
         >
           {/* Header & Search */}

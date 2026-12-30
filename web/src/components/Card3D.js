@@ -46,7 +46,7 @@ export default function Card3D({
     setGlare((g) => ({ ...g, opacity: 0 }));
   };
 
-  const baseClass = `${glass ? 'card-glass-3d' : ornate ? 'card-ornate-3d' : 'card-3d'} ${hovered ? 'is-hovered' : ''} ${className}`;
+  const baseClass = `min-w-0 ${glass ? 'card-glass-3d' : ornate ? 'card-ornate-3d' : 'card-3d'} ${hovered ? 'is-hovered' : ''} ${className}`;
 
   const inner = (
     <div
@@ -87,7 +87,7 @@ export default function Card3D({
 
   if (href) {
     return (
-      <Link href={href} className="block focus:outline-none">
+      <Link href={href} className="block min-w-0 focus:outline-none">
         {inner}
       </Link>
     );

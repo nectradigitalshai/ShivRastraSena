@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&family=Noto+Sans+Gurmukhi:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Noto+Sans+Oriya:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap');
 
 :root {
   --srs-saffron: #FD7102;
@@ -21,14 +21,54 @@
 html,
 body {
   min-height: 100%;
+  overflow-x: clip;
   background:
     radial-gradient(circle at 46% 32%, #FFFAEE 0%, #FEEECA 48%, #FDE1A2 100%);
   background-attachment: fixed;
   background-repeat: no-repeat;
   background-size: cover;
   color: var(--fg);
-  font-family: 'Noto Sans Devanagari', 'Inter', 'Segoe UI', sans-serif;
+  font-family:
+    'Inter', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil',
+    'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Kannada', 'Noto Sans Malayalam',
+    'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Noto Sans Arabic', 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Global responsive word-wrapping so wider Indian scripts never overflow cards/grids */
+main,
+footer,
+main h1,
+main h2,
+main h3,
+main h4,
+main p,
+main li,
+main a,
+main button,
+main .badge,
+footer a,
+footer li,
+footer p {
+  overflow-wrap: break-word;
+}
+
+main .grid > *,
+footer .grid > * {
+  min-width: 0;
+}
+
+/* Extra breathing room for Indic matras (above/below vowel signs) when non-English scripts are active */
+html:not([lang="en"]) h1,
+html:not([lang="en"]) h2,
+html:not([lang="en"]) h3 {
+  line-height: 1.32;
+}
+
+html:not([lang="en"]) .badge {
+  line-height: 1.4;
+  white-space: normal;
+  text-align: center;
 }
 
 /* Subtle fixed royal tiger emblem watermark + golden corner mandala motifs across ALL pages */

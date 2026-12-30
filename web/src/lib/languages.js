@@ -40,6 +40,7 @@ export function getLangMeta(code) {
 export const LANGUAGE_DICT = {
   hi: {
     brand: 'शिव राष्ट्र सेना',
+    subtitle: 'डिजिटल संगठन प्रणाली',
     tagline: 'एक संगठन – एक डिजिटल प्लेटफॉर्म',
     home: 'होम', about: 'संगठन परिचय', directory: 'संगठन ढाँचा', events: 'कार्यक्रम',
     gallery: 'गैलरी', news: 'समाचार', membership: 'सदस्यता', services: 'सेवा एवं शिकायत',
@@ -48,6 +49,7 @@ export const LANGUAGE_DICT = {
   },
   en: {
     brand: 'Shiv Rashtra Sena',
+    subtitle: 'Digital Organization System',
     tagline: 'ONE ORGANIZATION – ONE DIGITAL PLATFORM',
     home: 'Home', about: 'About', directory: 'Directory', events: 'Events',
     gallery: 'Gallery', news: 'News', membership: 'Membership', services: 'Help & Grievance',
@@ -56,6 +58,7 @@ export const LANGUAGE_DICT = {
   },
   mr: {
     brand: 'शिव राष्ट्र सेना',
+    subtitle: 'डिजिटल संघटना प्रणाली',
     tagline: 'एक संघटना – एक डिजिटल प्लॅटफॉर्म',
     home: 'मुख्यपृष्ठ', about: 'संघटनेबद्दल', directory: 'संघटना रचना', events: 'कार्यक्रम',
     gallery: 'गॅलरी', news: 'बातम्या', membership: 'सदस्यत्व', services: 'सेवा व तक्रार',
@@ -64,6 +67,7 @@ export const LANGUAGE_DICT = {
   },
   bn: {
     brand: 'শিব রাষ্ট্র সেনা',
+    subtitle: 'ডিজিটাল সংগঠন ব্যবস্থা',
     tagline: 'এক সংগঠন – এক ডিজিটাল প্ল্যাটফর্ম',
     home: 'হোম', about: 'পরিচিতি', directory: 'সংগঠন কাঠামো', events: 'অনুষ্ঠান',
     gallery: 'গ্যালারি', news: 'সংবাদ', membership: 'সদস্যপদ', services: 'সেবা ও অভিযোগ',
@@ -72,6 +76,7 @@ export const LANGUAGE_DICT = {
   },
   te: {
     brand: 'శివ రాష్ట్ర సేన',
+    subtitle: 'డిజిటల్ సంస్థల వ్యవస్థ',
     tagline: 'ఒక సంస్థ – ఒక డిజిటల్ ప్లాట్‌ఫారమ్',
     home: 'హోమ్', about: 'గురించి', directory: 'సంస్థ నిర్మాణం', events: 'కార్యక్రమాలు',
     gallery: 'గ్యాలరీ', news: 'వార్తలు', membership: 'సభ్యత్వం', services: 'సేవ & ఫిర్యాదు',
@@ -80,6 +85,7 @@ export const LANGUAGE_DICT = {
   },
   ta: {
     brand: 'சிவ ராஷ்டிர சேனா',
+    subtitle: 'டிஜிட்டல் அமைப்பு முறைமை',
     tagline: 'ஒரு அமைப்பு – ஒரு டிஜிட்டல் தளம்',
     home: 'முகப்பு', about: 'எங்களைப் பற்றி', directory: 'அமைப்பு கட்டமைப்பு', events: 'நிகழ்வுகள்',
     gallery: 'புகைப்படங்கள்', news: 'செய்திகள்', membership: 'உறுப்பினர்', services: 'சேவை & புகார்',
@@ -88,6 +94,7 @@ export const LANGUAGE_DICT = {
   },
   gu: {
     brand: 'શિવ રાષ્ટ્ર સેના',
+    subtitle: 'ડિજિટલ સંગઠન પ્રણાલી',
     tagline: 'એક સંગઠન – એક ડિજિટલ પ્લેટફોર્મ',
     home: 'હોમ', about: 'પરિચય', directory: 'સંગઠન માળખું', events: 'કાર્યક્રમો',
     gallery: 'ગેલેરી', news: 'સમાચાર', membership: 'સભ્યપદ', services: 'સેવા અને ફરિયાદ',
@@ -96,6 +103,7 @@ export const LANGUAGE_DICT = {
   },
   kn: {
     brand: 'ಶಿವ ರಾಷ್ಟ್ರ ಸೇನಾ',
+    subtitle: 'ಡಿಜಿಟಲ್ ಸಂಘಟನಾ ವ್ಯವಸ್ಥೆ',
     tagline: 'ಒಂದು ಸಂಘಟನೆ – ಒಂದು ಡಿಜಿಟಲ್ ವೇದಿಕೆ',
     home: 'ಮುಖಪುಟ', about: 'ಪರಿಚಯ', directory: 'ಸಂಘಟನಾ ರಚನೆ', events: 'ಕಾರ್ಯಕ್ರಮಗಳು',
     gallery: 'ಗ್ಯಾಲರಿ', news: 'ಸುದ್ದಿಗಳು', membership: 'ಸದಸ್ಯತ್ವ', services: 'ಸೇವೆ ಮತ್ತು ದೂರು',
@@ -104,6 +112,7 @@ export const LANGUAGE_DICT = {
   },
   ml: {
     brand: 'ശിവ രാഷ്ട്ര സേന',
+    subtitle: 'ഡിജിറ്റൽ സംഘടനാ സംവിധാനം',
     tagline: 'ഒരു സംഘടന – ഒരു ഡിജിറ്റൽ പ്ലാറ്റ്ഫോം',
     home: 'ഹോം', about: 'പരിചയം', directory: 'സംഘടനാ ഘടന', events: 'പരിപാടികൾ',
     gallery: 'ഗാലറി', news: 'വാർത്തകൾ', membership: 'അംഗത്വം', services: 'സേവനവും പരാതിയും',
@@ -112,6 +121,7 @@ export const LANGUAGE_DICT = {
   },
   pa: {
     brand: 'ਸ਼ਿਵ ਰਾਸ਼ਟਰ ਸੈਨਾ',
+    subtitle: 'ਡਿਜੀਟਲ ਸੰਗਠਨ ਪ੍ਰਣਾਲੀ',
     tagline: 'ਇੱਕ ਸੰਗਠਨ – ਇੱਕ ਡਿਜੀਟਲ ਪਲੇਟਫਾਰਮ',
     home: 'ਹੋਮ', about: 'ਜਾਣ-ਪਛਾਣ', directory: 'ਸੰਗਠਨ ਢਾਂਚਾ', events: 'ਪ੍ਰੋਗਰਾਮ',
     gallery: 'ਗੈਲਰੀ', news: 'ਖਬਰਾਂ', membership: 'ਮੈਂਬਰਸ਼ਿਪ', services: 'ਸੇਵਾ ਤੇ ਸ਼ਿਕਾਇਤ',
@@ -120,6 +130,7 @@ export const LANGUAGE_DICT = {
   },
   or: {
     brand: 'ଶିବ ରାଷ୍ଟ୍ର ସେନା',
+    subtitle: 'ଡିଜିଟାଲ୍ ସଂଗଠନ ବ୍ୟବସ୍ଥା',
     tagline: 'ଏକ ସଂଗଠନ – ଏକ ଡିଜିଟାଲ୍ ପ୍ଲାଟଫର୍ମ',
     home: 'ହୋମ୍', about: 'ପରିଚୟ', directory: 'ସଂଗଠନ ଢାଞ୍ଚା', events: 'କାର୍ଯ୍ୟକ୍ରମ',
     gallery: 'ଗ୍ୟାଲେରୀ', news: 'ସମାଚାର', membership: 'ସଦସ୍ୟତା', services: 'ସେବା ଓ ଅଭିଯୋଗ',
@@ -128,6 +139,7 @@ export const LANGUAGE_DICT = {
   },
   as: {
     brand: 'শিৱ ৰাষ্ট্ৰ সেনা',
+    subtitle: 'ডিজিটেল সংগঠন ব্যৱস্থা',
     tagline: 'এক সংগঠন – এক ডিজিটেল প্লেটফৰ্ম',
     home: 'হোম', about: 'পৰিচয়', directory: 'সংগঠন গাঁথনি', events: 'অনুষ্ঠান',
     gallery: 'গেলাৰী', news: 'বাতৰি', membership: 'সদস্যতা', services: 'সেৱা আৰু অভিযোগ',
@@ -136,6 +148,7 @@ export const LANGUAGE_DICT = {
   },
   ur: {
     brand: 'شیو راشٹر سینا',
+    subtitle: 'ڈیجیٹل تنظیمی نظام',
     tagline: 'ایک تنظیم – ایک ڈیجیٹل پلیٹ فارم',
     home: 'ہوم', about: 'تعارف', directory: 'تنظیمی ڈھانچہ', events: 'پروگرام',
     gallery: 'گیلری', news: 'خبریں', membership: 'رکنیت', services: 'خدمت و شکایت',
@@ -144,6 +157,7 @@ export const LANGUAGE_DICT = {
   },
   ne: {
     brand: 'शिव राष्ट्र सेना',
+    subtitle: 'डिजिटल संगठन प्रणाली',
     tagline: 'एक संगठन – एक डिजिटल प्लेटफर्म',
     home: 'गृहपृष्ठ', about: 'परिचय', directory: 'संगठन संरचना', events: 'कार्यक्रम',
     gallery: 'ग्यालरी', news: 'समाचार', membership: 'सदस्यता', services: 'सेवा र गुनासो',
@@ -152,6 +166,7 @@ export const LANGUAGE_DICT = {
   },
   mai: {
     brand: 'शिव राष्ट्र सेना',
+    subtitle: 'डिजिटल संगठन प्रणाली',
     tagline: 'एक संगठन – एक डिजिटल प्लेटफॉर्म',
     home: 'होम', about: 'परिचय', directory: 'संगठन ढाँचा', events: 'कार्यक्रम',
     gallery: 'गैलरी', news: 'समाचार', membership: 'सदस्यता', services: 'सेवा आ शिकायत',
@@ -160,6 +175,7 @@ export const LANGUAGE_DICT = {
   },
   sa: {
     brand: 'शिव राष्ट्र सेना',
+    subtitle: 'डिजिटल संगठन प्रणाली',
     tagline: 'एकं संगठनम् – एकं डिजिटलमञ्चम्',
     home: 'मुख्यम्', about: 'परिचयः', directory: 'संगठनसंरचना', events: 'कार्यक्रमाः',
     gallery: 'चित्रवीथी', news: 'वार्ताः', membership: 'सदस्यता', services: 'सेवा एवं परिवादः',
@@ -168,6 +184,7 @@ export const LANGUAGE_DICT = {
   },
   kok: {
     brand: 'शिव राष्ट्र सेना',
+    subtitle: 'डिजिटल संघटना प्रणाली',
     tagline: 'एक संघटना – एक डिजिटल प्लॅटफॉर्म',
     home: 'मुखेलपान', about: 'संघटनेविशीं', directory: 'संघटना मांडणी', events: 'कार्यावळ',
     gallery: 'गॅलरी', news: 'बातम्यो', membership: 'सभासदत्व', services: 'सेवा आनी तक्रार',
@@ -176,6 +193,7 @@ export const LANGUAGE_DICT = {
   },
   doi: {
     brand: 'शिव राष्ट्र सेना',
+    subtitle: 'डिजिटल संगठन प्रणाली',
     tagline: 'इक्क संगठन – इक्क डिजिटल प्लेटफॉर्म',
     home: 'घर', about: 'पछान', directory: 'संगठन ढांचा', events: 'कार्यक्रम',
     gallery: 'गैलरी', news: 'खबरां', membership: 'मैंबरशिप', services: 'सेवा ते शकायत',

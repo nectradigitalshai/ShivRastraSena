@@ -146,7 +146,7 @@ export default function GalleryPage() {
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {/* All India + ALL 36 States & UTs Dropdown */}
-        <div className="relative min-w-[290px]">
+        <div className="relative w-full sm:w-auto sm:min-w-[260px]">
           <Globe className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#F5D696]" />
           <select
             aria-label="Select National Gallery or State"
@@ -175,7 +175,7 @@ export default function GalleryPage() {
 
         {/* ALL Districts of Selected State — required before showing media */}
         {selectedState !== 'ALL_INDIA' && (
-          <div className="relative min-w-[290px]">
+          <div className="relative w-full sm:w-auto sm:min-w-[260px]">
             <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C24B00]" />
             <select
               aria-label="Select District"

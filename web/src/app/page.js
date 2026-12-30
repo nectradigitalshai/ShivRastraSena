@@ -135,18 +135,24 @@ export default function HomePage() {
         <HanumanGuardian side="left" />
         <HanumanGuardian side="right" />
 
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 lg:grid-cols-12 lg:px-28 lg:py-20 xl:px-36">
-          <div className="lg:col-span-6">
-            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#C8A15A] bg-gradient-to-r from-[#FFF6E0] via-[#FCECC6] to-[#F5DC9B] px-4 py-1.5 text-xs font-bold tracking-wide text-[#4A0B13] shadow-sm">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#8A5D19]" />
-              {isHi ? t.tagline : (siteSettings.hero_badge || t.tagline)}
+        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:gap-10 lg:grid-cols-12 lg:px-28 lg:py-20 xl:px-36">
+          <div className="min-w-0 lg:col-span-6">
+            <span className="mb-5 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-[#C8A15A] bg-gradient-to-r from-[#FFF6E0] via-[#FCECC6] to-[#F5DC9B] px-3.5 py-1.5 text-[11px] font-bold tracking-wide text-[#4A0B13] shadow-sm sm:px-4 sm:text-xs">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#8A5D19]" />
+              <span>{isHi ? t.tagline : (siteSettings.hero_badge || t.tagline)}</span>
             </span>
 
             <h1 suppressHydrationWarning className="font-extrabold leading-tight">
-              <span className="srs-title-gradient block whitespace-nowrap text-[30px] leading-tight tracking-tight sm:text-5xl lg:text-[34px] xl:text-[43px]">
+              <span
+                className={`srs-title-gradient block tracking-tight ${
+                  lang === 'en'
+                    ? 'sm:whitespace-nowrap text-[28px] leading-tight sm:text-5xl lg:text-[34px] xl:text-[43px]'
+                    : 'break-words text-[26px] leading-[1.3] sm:text-4xl lg:text-[32px] xl:text-[38px]'
+                }`}
+              >
                 {lang === 'hi' ? (siteSettings.hero_title_hi || 'शिव राष्ट्र सेना') : (siteSettings.hero_title_en || 'Shiv Rashtra Sena')}
               </span>
-              <span className="mt-3 block text-2xl font-bold text-[#C24B00] md:text-3xl">
+              <span className="mt-3 block break-words text-xl font-bold leading-snug text-[#C24B00] sm:text-2xl md:text-3xl">
                 {lang === 'hi'
                   ? (siteSettings.hero_subtitle_hi || 'संपूर्ण AI-सक्षम डिजिटल संगठन प्रबंधन प्रणाली')
                   : (siteSettings.hero_subtitle_en || 'Complete AI-Powered Digital Organization Platform')}
@@ -170,7 +176,7 @@ export default function HomePage() {
           </div>
 
           {/* 2x2 Interactive 3D Frosted-Glass Executive KPI Boxes (tiger emblem shines through!) */}
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-6">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:col-span-6">
             {kpis.map((k) => (
               <Card3D key={k.label} href={k.href} glass maxTilt={11} className="group overflow-hidden p-5">
                 {/* Top refined rounded crown accent bar */}
