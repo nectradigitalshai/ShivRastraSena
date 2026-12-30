@@ -56,6 +56,13 @@ function parseEditorialBlocks(rawBody = '') {
   return { blocks, highlights: allHighlights };
 }
 
+const NEWS_CAT_HI = {
+  PRESS_RELEASE: 'प्रेस विज्ञप्ति',
+  EVENT_REPORT: 'कार्यक्रम रिपोर्ट',
+  NEWS: 'समाचार',
+  ACTIVITY: 'सामाजिक गतिविधि',
+};
+
 export default function NewsDetailPage() {
   const params = useParams();
   const slug = String(params?.slug || '');
@@ -129,7 +136,9 @@ export default function NewsDetailPage() {
   const dateStr = String(article.published_at || article.created_at || '').slice(0, 10);
   const wordCount = String(article.body || '').trim().split(/\s+/).filter(Boolean).length;
   const readMins = Math.max(2, Math.ceil(wordCount / 140));
-  const categoryLabel = String(article.category || 'NEWS').replace('_', ' ');
+  const categoryLabel = lang === 'hi'
+    ? (NEWS_CAT_HI[String(article.category || '').toUpperCase()] || String(article.category || 'समाचार').replace('_', ' '))
+    : String(article.category || 'NEWS').replace('_', ' ');
 
   let firstParaRendered = false;
 
@@ -160,12 +169,9 @@ export default function NewsDetailPage() {
     },
   ];
 
-  const tags = [
-    'Shiv Rashtra Sena',
-    categoryLabel,
-    'Digital Organization',
-    'Social Seva',
-  ];
+  const tags = lang === 'hi'
+    ? ['शिव राष्ट्र सेना', categoryLabel, 'डिजिटल संगठन', 'समाज सेवा']
+    : ['Shiv Rashtra Sena', categoryLabel, 'Digital Organization', 'Social Seva'];
 
   return (
     <>
@@ -253,7 +259,7 @@ export default function NewsDetailPage() {
               <img src="/logo.webp" alt="Shiv Rashtra Sena" className="h-11 w-11 rounded-full border border-[#C8A15A] bg-[#31050A] object-contain p-1 shadow-sm" />
               <div>
                 <div className="flex items-center gap-1.5 text-sm font-extrabold text-[#4A0B13]">
-                  Shiv Rashtra Sena — National Media Cell
+                  {lang === 'hi' ? 'शिव राष्ट्र सेना — राष्ट्रीय मीडिया प्रकोष्ठ' : 'Shiv Rashtra Sena — National Media Cell'}
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
                 </div>
                 <div className="text-[11px] font-medium text-[#7E4D37]">
@@ -277,7 +283,7 @@ export default function NewsDetailPage() {
               {article.summary && (
                 <div className="rounded-xl border border-[#E2BB80] border-l-4 border-l-[#EE6600] bg-gradient-to-r from-[#FFF6E0] to-[#FFFDF8] p-5">
                   <div className="mb-1 text-[10px] font-extrabold uppercase tracking-widest text-[#C24B00]">
-                    {lang === 'hi' ? 'सारांश / मुख्य बात' : 'EXECUTIVE SUMMARY'}
+                    {lang === 'hi' ? 'सारांश एवं मुख्य बात' : 'EXECUTIVE SUMMARY'}
                   </div>
                   <p className="text-base font-semibold leading-relaxed text-[#3B070E]">
                     {article.summary}
@@ -290,7 +296,7 @@ export default function NewsDetailPage() {
                 <div className="rounded-2xl border border-[#DFC48D] bg-[#FFF9EB] p-5">
                   <h2 suppressHydrationWarning className="mb-3 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-[#4A0B13]">
                     <Sparkles className="h-4 w-4 text-[#EE6600]" />
-                    {lang === 'hi' ? 'मुख्य बिंदु (Key Highlights)' : 'Key Highlights at a Glance'}
+                    {lang === 'hi' ? 'मुख्य बिंदु' : 'Key Highlights at a Glance'}
                   </h2>
                   <ul className="grid gap-2.5 sm:grid-cols-2">
                     {parsed.highlights.map((h, i) => (
@@ -375,7 +381,7 @@ export default function NewsDetailPage() {
               {/* Bottom Action Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DFC48D] bg-[#FFF8E6] p-4">
                 <div className="text-xs text-[#5E3A30]">
-                  <strong className="text-[#4A0B13]">Shiv Rashtra Sena</strong> • {lang === 'hi' ? 'क्या आप भी इस अभियान का हिस्सा बनना चाहते हैं?' : 'Want to contribute to this mission?'}
+                  <strong className="text-[#4A0B13]">{lang === 'hi' ? 'शिव राष्ट्र सेना' : 'Shiv Rashtra Sena'}</strong> • {lang === 'hi' ? 'क्या आप भी इस अभियान का हिस्सा बनना चाहते हैं?' : 'Want to contribute to this mission?'}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Link href="/membership" className="btn-primary !py-2 text-xs">
@@ -409,11 +415,11 @@ export default function NewsDetailPage() {
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-[#7E4D37]">{lang === 'hi' ? 'पठन समय' : 'Read Time'}</dt>
-                    <dd className="font-bold text-[#4A0B13]">{readMins} min</dd>
+                    <dd className="font-bold text-[#4A0B13]">{readMins} {lang === 'hi' ? 'मिनट' : 'min'}</dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-[#7E4D37]">{lang === 'hi' ? 'प्रकाशक' : 'Publisher'}</dt>
-                    <dd className="font-bold text-[#4A0B13]">National Media Cell</dd>
+                    <dd className="font-bold text-[#4A0B13]">{lang === 'hi' ? 'राष्ट्रीय मीडिया प्रकोष्ठ' : 'National Media Cell'}</dd>
                   </div>
                 </dl>
               </div>
@@ -500,7 +506,9 @@ export default function NewsDetailPage() {
                       )}
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#31050A]/75 via-transparent to-transparent" />
                       <span className="absolute left-3 top-3 rounded-full border border-[#E2BB80]/70 bg-[#3A070E]/85 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#F5D696]">
-                        {String(item.category || 'NEWS').replace('_', ' ')}
+                        {lang === 'hi'
+                          ? (NEWS_CAT_HI[String(item.category || '').toUpperCase()] || String(item.category || 'समाचार').replace('_', ' '))
+                          : String(item.category || 'NEWS').replace('_', ' ')}
                       </span>
                     </div>
                     <div className="flex flex-1 flex-col p-5">

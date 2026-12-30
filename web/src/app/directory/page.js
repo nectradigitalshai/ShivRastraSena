@@ -21,6 +21,20 @@ const LEVEL_STYLES = {
   GRAM_PANCHAYAT: { badge: 'bg-amber-50 text-amber-800 border-amber-300', icon: Home },
 };
 
+const LEVEL_LABELS_HI = {
+  NATIONAL: 'राष्ट्रीय',
+  STATE: 'प्रदेश',
+  DISTRICT: 'जिला',
+  ASSEMBLY: 'विधानसभा',
+  MANDAL: 'मंडल',
+  WARD: 'वार्ड',
+  GRAM_PANCHAYAT: 'ग्राम पंचायत',
+};
+
+function levelText(code, isHi) {
+  return isHi ? (LEVEL_LABELS_HI[code] || code) : String(code || '').replace('_', ' ');
+}
+
 function getInitials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'SR';
@@ -125,10 +139,10 @@ export default function DirectoryPage() {
             </label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B0863B]" />
-              <input
+                <input
                 value={unitSearch}
                 onChange={(e) => setUnitSearch(e.target.value)}
-                placeholder={lang === 'hi' ? 'उदा. देवरिया, गोरखपुर, Lucknow, 274001...' : 'Search Deoria, Gorakhpur, UP, 274001...'}
+                placeholder={lang === 'hi' ? 'उदा. देवरिया, गोरखपुर, लखनऊ, 274001...' : 'Search Deoria, Gorakhpur, UP, 274001...'}
                 className="input pl-9 pr-4 py-2.5 shadow-sm"
               />
 
@@ -197,7 +211,7 @@ export default function DirectoryPage() {
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>{lang === 'hi' ? b.name_hi : b.name_en}</span>
-                  <span className="text-[10px] opacity-70">({b.level_code})</span>
+                  <span className="text-[10px] opacity-70">({levelText(b.level_code, lang === 'hi')})</span>
                 </button>
               </div>
             );
@@ -230,16 +244,16 @@ export default function DirectoryPage() {
                   {lang === 'hi' ? 'चयनित इकाई' : 'Selected Unit'}
                 </span>
                 <span className={`badge border text-[10px] ${LEVEL_STYLES[data.unit.level_code]?.badge || 'bg-slate-100'}`}>
-                  {data.unit.level_code}
+                  {levelText(data.unit.level_code, lang === 'hi')}
                 </span>
               </div>
               <div className="depth-stat mt-2 text-xl font-extrabold text-[#4A0B13]">
                 {lang === 'hi' ? data.unit.name_hi : data.unit.name_en}
               </div>
               <div className="depth-text mt-2 space-y-0.5 text-[11px] text-[#6E4938]">
-                <div className="font-mono text-[#C24B00]">Code: {data.unit.code}</div>
+                <div className="font-mono text-[#C24B00]">{lang === 'hi' ? 'कोड:' : 'Code:'} {data.unit.code}</div>
                 {data.unit.contact_phone && <div className="flex items-center gap-1"><Phone className="h-3 w-3 text-[#C24B00]" /> {data.unit.contact_phone}</div>}
-                {data.unit.pincode && <div>PIN: {data.unit.pincode}</div>}
+                {data.unit.pincode && <div>{lang === 'hi' ? 'पिनकोड:' : 'PIN:'} {data.unit.pincode}</div>}
               </div>
             </Card3D>
 
@@ -267,9 +281,9 @@ export default function DirectoryPage() {
             <Card3D maxTilt={8} className="p-5">
               <div className="depth-text flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#7E4D37]">
-                  {lang === 'hi' ? 'स्थायी सदस्य (Subtree)' : 'Final Members'}
+                  {lang === 'hi' ? 'स्थायी सदस्य (सभी अधीनस्थ इकाइयाँ)' : 'Final Members (Subtree)'}
                 </span>
-                <span className="badge border border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">VERIFIED</span>
+                <span className="badge border border-emerald-300 bg-emerald-50 text-[10px] text-emerald-800">{lang === 'hi' ? 'सत्यापित' : 'VERIFIED'}</span>
               </div>
               <div className="depth-stat mt-2 text-3xl font-extrabold tabular-nums text-emerald-800">
                 {data.counts.finalMembers}
@@ -324,7 +338,7 @@ export default function DirectoryPage() {
                             <LevelIcon className="h-5 w-5" />
                           </div>
                           <div>
-                            <span className={`badge border text-[10px] ${st.badge}`}>{ch.level_code}</span>
+                            <span className={`badge border text-[10px] ${st.badge}`}>{levelText(ch.level_code, lang === 'hi')}</span>
                             <div className="depth-stat mt-1 text-base font-extrabold text-[#4A0B13]">
                               {lang === 'hi' ? ch.name_hi : ch.name_en}
                             </div>
@@ -396,16 +410,16 @@ export default function DirectoryPage() {
 
                     <div className="depth-text mt-4 space-y-1.5 rounded-xl border border-[#E2BB80]/45 bg-[#FFF9EB]/80 p-3 text-xs text-[#4F322B]">
                       <div className="flex justify-between gap-2">
-                        <span className="text-[#7E4D37]">Appt No:</span>
+                        <span className="text-[#7E4D37]">{lang === 'hi' ? 'नियुक्ति सं.:' : 'Appt No:'}</span>
                         <span className="font-mono font-semibold text-[#4A0B13]">{ob.appointment_no}</span>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <span className="text-[#7E4D37]">Member ID:</span>
+                        <span className="text-[#7E4D37]">{lang === 'hi' ? 'सदस्य ID:' : 'Member ID:'}</span>
                         <span className="font-mono text-[11px]">{ob.permanent_member_no || '—'}</span>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <span className="flex items-center gap-1 text-[#7E4D37]"><Calendar className="h-3 w-3" /> Tenure:</span>
-                        <span className="font-medium">{ob.tenure_start} → {ob.tenure_end || 'Active'}</span>
+                        <span className="flex items-center gap-1 text-[#7E4D37]"><Calendar className="h-3 w-3" /> {lang === 'hi' ? 'कार्यकाल:' : 'Tenure:'}</span>
+                        <span className="font-medium">{ob.tenure_start} → {ob.tenure_end || (lang === 'hi' ? 'सक्रिय' : 'Active')}</span>
                       </div>
                     </div>
 
@@ -416,14 +430,14 @@ export default function DirectoryPage() {
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] text-[#8E6F5E]">
-                          <Lock className="h-3 w-3" /> Private (Consent)
+                          <Lock className="h-3 w-3" /> {lang === 'hi' ? 'गोपनीय (सहमति अनुसार)' : 'Private (Consent)'}
                         </span>
                       )}
                       <Link
                         href={`/verify/${ob.qr_token}`}
                         className="inline-flex items-center gap-1 font-bold text-[#C24B00] hover:underline"
                       >
-                        <QrCode className="h-3.5 w-3.5" /> Verify QR
+                        <QrCode className="h-3.5 w-3.5" /> {lang === 'hi' ? 'QR सत्यापित करें' : 'Verify QR'}
                       </Link>
                     </div>
                   </Card3D>
@@ -442,7 +456,7 @@ export default function DirectoryPage() {
                 </h2>
                 <div className="flex gap-2 text-xs">
                   <span className="badge border border-rose-300 bg-rose-50 text-rose-800">
-                    {totalUnitVacant} {lang === 'hi' ? 'रिक्त पद (Vacant)' : 'Vacant'}
+                    {totalUnitVacant} {lang === 'hi' ? 'रिक्त पद' : 'Vacant'}
                   </span>
                   <Link href="/member" className="badge border border-[#C8A15A] bg-[#FEF4DC] text-[#4A0B13] hover:bg-[#FFF3D6]">
                     {lang === 'hi' ? 'आवेदन करें →' : 'Apply Online →'}
@@ -466,13 +480,13 @@ export default function DirectoryPage() {
                       <tr key={v.allocation_id} className="transition hover:bg-[#FFF6E0]/70">
                         <td className="px-4 py-3 font-semibold text-[#4A0B13]">
                           {lang === 'hi' ? v.unit_name_hi : v.unit_name_en}
-                          <div className="text-[10px] font-normal text-[#8E6F5E]">{v.level_code}</div>
+                          <div className="text-[10px] font-normal text-[#8E6F5E]">{levelText(v.level_code, lang === 'hi')}</div>
                         </td>
                         <td className="px-4 py-3 font-medium text-[#3E1F1A]">
                           {lang === 'hi' ? v.position_hi : v.position_en}
                         </td>
                         <td className="px-4 py-3 text-[#5E3A30]">
-                          {v.active_holder_name || <span className="italic text-[#9A6B4A]">— Vacant —</span>}
+                          {v.active_holder_name || <span className="italic text-[#9A6B4A]">{lang === 'hi' ? '— रिक्त —' : '— Vacant —'}</span>}
                         </td>
                         <td className="px-4 py-3 text-center font-mono font-semibold text-[#4A0B13]">
                           {v.occupied_count} / {v.approved_count}
@@ -508,7 +522,7 @@ export default function DirectoryPage() {
                 <input
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
-                  placeholder={lang === 'hi' ? 'नाम (Hindi/English) या ID खोजें...' : 'Search Hindi/English name or ID (e.g. ankit)...'}
+                  placeholder={lang === 'hi' ? 'नाम या सदस्यता ID खोजें...' : 'Search Hindi/English name or ID (e.g. ankit)...'}
                   className="input pl-8 py-1.5 text-xs"
                 />
               </div>
@@ -538,7 +552,7 @@ export default function DirectoryPage() {
                       <td className="px-4 py-3 font-mono text-[11px] font-semibold text-[#7E4D37]">{m.permanent_member_no}</td>
                       <td className="px-4 py-3 text-[#5E3A30]">{lang === 'hi' ? m.district_hi : m.district_en}</td>
                       <td className="px-4 py-3">
-                        <span className="badge border border-emerald-300 bg-emerald-50 text-emerald-800">{m.status}</span>
+                        <span className="badge border border-emerald-300 bg-emerald-50 text-emerald-800">{lang === 'hi' && m.status === 'ACTIVE' ? 'सक्रिय' : m.status}</span>
                       </td>
                     </tr>
                   ))}

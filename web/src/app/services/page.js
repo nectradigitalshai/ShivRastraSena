@@ -7,6 +7,7 @@ import SearchableSelect from '@/components/SearchableSelect';
 
 export default function ServicesPage() {
   const { lang, cmsPages } = useApp();
+  const isHi = lang === 'hi';
   const pageMeta = cmsPages?.PAGE_SERVICES;
   const [districts, setDistricts] = useState([]);
   const [tab, setTab] = useState('social');
@@ -25,17 +26,17 @@ export default function ServicesPage() {
   const districtOptions = useMemo(
     () => districts.map((d) => ({
       value: String(d.id),
-      label: `${d.name_hi} (${d.name_en})`,
+      label: isHi ? d.name_hi : d.name_en,
       searchText: `${d.name_hi} ${d.name_en}`,
     })),
-    [districts]
+    [districts, isHi]
   );
 
   const submitSvc = async (e) => {
     e.preventDefault(); setMsg(''); setIsErr(false);
     try {
       const d = await apiFetch('/social-services', { method: 'POST', body: svc });
-      setMsg(`सामाजिक सहायता अनुरोध दर्ज! Reference Number: ${d.refNo}`);
+      setMsg(isHi ? `सामाजिक सहायता अनुरोध दर्ज हो गया! संदर्भ संख्या: ${d.refNo}` : `Assistance request submitted! Reference Number: ${d.refNo}`);
       setSvc({ category: 'BLOOD_DONATION', applicant_name: '', applicant_mobile: '', district_unit_id: '', title: '', description: '', urgency: 'NORMAL' });
     } catch (err) { setIsErr(true); setMsg(`Error: ${err.message}`); }
   };
@@ -44,7 +45,7 @@ export default function ServicesPage() {
     e.preventDefault(); setMsg(''); setIsErr(false);
     try {
       const d = await apiFetch('/complaints', { method: 'POST', body: cmp });
-      setMsg(`शिकायत/सुझाव दर्ज! Tracking Number: ${d.trackingNo}`);
+      setMsg(isHi ? `शिकायत/सुझाव दर्ज हो गया! ट्रैकिंग संख्या: ${d.trackingNo}` : `Complaint/suggestion submitted! Tracking Number: ${d.trackingNo}`);
       setCmp({ entry_type: 'COMPLAINT', complainant_name: '', complainant_mobile: '', district_unit_id: '', subject: '', description: '' });
     } catch (err) { setIsErr(true); setMsg(`Error: ${err.message}`); }
   };
@@ -81,13 +82,13 @@ export default function ServicesPage() {
 
       <div className="flex flex-wrap gap-2.5">
         <button onClick={() => { setTab('social'); setMsg(''); }} className={tab === 'social' ? 'btn-navy shadow-lg' : 'btn-outline'}>
-          <HeartHandshake className="h-4 w-4" /> Social Service Request
+          <HeartHandshake className="h-4 w-4" /> {isHi ? 'सामाजिक सेवा अनुरोध' : 'Social Service Request'}
         </button>
         <button onClick={() => { setTab('complaint'); setMsg(''); }} className={tab === 'complaint' ? 'btn-navy shadow-lg' : 'btn-outline'}>
-          <MessageSquareWarning className="h-4 w-4" /> Complaint / Suggestion
+          <MessageSquareWarning className="h-4 w-4" /> {isHi ? 'शिकायत / सुझाव' : 'Complaint / Suggestion'}
         </button>
         <button onClick={() => { setTab('track'); setMsg(''); }} className={tab === 'track' ? 'btn-navy shadow-lg' : 'btn-outline'}>
-          <Search className="h-4 w-4" /> Track Status
+          <Search className="h-4 w-4" /> {isHi ? 'स्थिति ट्रैक करें' : 'Track Status'}
         </button>
       </div>
 
@@ -105,57 +106,57 @@ export default function ServicesPage() {
           <div className="srs-3d-form-crown" />
           <form onSubmit={submitSvc} className="grid gap-4 p-6 md:grid-cols-2 md:p-8">
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Category / श्रेणी</label>
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'श्रेणी' : 'Category'}</label>
               <select className="srs-input-3d" value={svc.category} onChange={(e) => setSvc({ ...svc, category: e.target.value })}>
-                <option value="BLOOD_DONATION">Blood Donation Assistance / रक्तदान</option>
-                <option value="MEDICAL">Medical Assistance / चिकित्सा सहायता</option>
-                <option value="EDUCATION">Education Assistance / शिक्षा सहायता</option>
-                <option value="POOR_FAMILY">Poor Family Assistance / गरीब परिवार सहायता</option>
-                <option value="EMERGENCY">Emergency Assistance / आपातकालीन सहायता</option>
-                <option value="DISASTER_RELIEF">Disaster Relief / आपदा राहत</option>
-                <option value="CAMPAIGN">Social Service Campaign</option>
-                <option value="PUBLIC_HELP">Public Help Request / जन सहायता</option>
+                <option value="BLOOD_DONATION">{isHi ? 'रक्तदान सहायता' : 'Blood Donation Assistance'}</option>
+                <option value="MEDICAL">{isHi ? 'चिकित्सा सहायता' : 'Medical Assistance'}</option>
+                <option value="EDUCATION">{isHi ? 'शिक्षा सहायता' : 'Education Assistance'}</option>
+                <option value="POOR_FAMILY">{isHi ? 'गरीब परिवार सहायता' : 'Poor Family Assistance'}</option>
+                <option value="EMERGENCY">{isHi ? 'आपातकालीन सहायता' : 'Emergency Assistance'}</option>
+                <option value="DISASTER_RELIEF">{isHi ? 'आपदा राहत' : 'Disaster Relief'}</option>
+                <option value="CAMPAIGN">{isHi ? 'सामाजिक सेवा अभियान' : 'Social Service Campaign'}</option>
+                <option value="PUBLIC_HELP">{isHi ? 'जन सहायता अनुरोध' : 'Public Help Request'}</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">District / जिला *</label>
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'जिला *' : 'District *'}</label>
               <SearchableSelect
                 required
                 name="district_unit_id"
                 value={String(svc.district_unit_id)}
                 onChange={(val) => setSvc({ ...svc, district_unit_id: val })}
                 options={districtOptions}
-                placeholder="Select District / जिला चुनें"
-                searchPlaceholder="Search district..."
+                placeholder={isHi ? 'जिला चुनें' : 'Select District'}
+                searchPlaceholder={isHi ? 'जिला खोजें...' : 'Search district...'}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Applicant Name / आवेदक का नाम *</label>
-              <input required placeholder="Full Name" className="srs-input-3d" value={svc.applicant_name} onChange={(e) => setSvc({ ...svc, applicant_name: e.target.value })} />
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'आवेदक का नाम *' : 'Applicant Name *'}</label>
+              <input required placeholder={isHi ? 'पूरा नाम' : 'Full Name'} className="srs-input-3d" value={svc.applicant_name} onChange={(e) => setSvc({ ...svc, applicant_name: e.target.value })} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Mobile Number / मोबाइल *</label>
-              <input required maxLength={10} placeholder="10-digit Mobile" className="srs-input-3d font-mono" value={svc.applicant_mobile} onChange={(e) => setSvc({ ...svc, applicant_mobile: e.target.value.replace(/\D/g, '') })} />
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'मोबाइल नंबर *' : 'Mobile Number *'}</label>
+              <input required maxLength={10} placeholder={isHi ? '10 अंकों का मोबाइल' : '10-digit Mobile'} className="srs-input-3d font-mono" value={svc.applicant_mobile} onChange={(e) => setSvc({ ...svc, applicant_mobile: e.target.value.replace(/\D/g, '') })} />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Title / विषय *</label>
-              <input required placeholder="Brief title of request" className="srs-input-3d" value={svc.title} onChange={(e) => setSvc({ ...svc, title: e.target.value })} />
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'विषय *' : 'Title *'}</label>
+              <input required placeholder={isHi ? 'सहायता अनुरोध का संक्षिप्त विषय' : 'Brief title of request'} className="srs-input-3d" value={svc.title} onChange={(e) => setSvc({ ...svc, title: e.target.value })} />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Details / पूरा विवरण *</label>
-              <textarea required rows={3} placeholder="Explain assistance required..." className="srs-input-3d" value={svc.description} onChange={(e) => setSvc({ ...svc, description: e.target.value })} />
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'पूरा विवरण *' : 'Details *'}</label>
+              <textarea required rows={3} placeholder={isHi ? 'आवश्यक सहायता का विवरण लिखें...' : 'Explain assistance required...'} className="srs-input-3d" value={svc.description} onChange={(e) => setSvc({ ...svc, description: e.target.value })} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Urgency / प्राथमिकता</label>
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'प्राथमिकता' : 'Urgency'}</label>
               <select className="srs-input-3d" value={svc.urgency} onChange={(e) => setSvc({ ...svc, urgency: e.target.value })}>
-                <option value="NORMAL">Normal Urgency</option>
-                <option value="HIGH">High Urgency</option>
-                <option value="CRITICAL">Critical / Emergency</option>
+                <option value="NORMAL">{isHi ? 'सामान्य' : 'Normal Urgency'}</option>
+                <option value="HIGH">{isHi ? 'उच्च प्राथमिकता' : 'High Urgency'}</option>
+                <option value="CRITICAL">{isHi ? 'अत्यंत आवश्यक / आपातकालीन' : 'Critical / Emergency'}</option>
               </select>
             </div>
             <div className="flex items-end">
               <button type="submit" className="btn-primary w-full py-3 text-sm">
-                <HeartHandshake className="h-4 w-4" /> Submit Assistance Request
+                <HeartHandshake className="h-4 w-4" /> {isHi ? 'सहायता अनुरोध भेजें' : 'Submit Assistance Request'}
               </button>
             </div>
           </form>
@@ -167,41 +168,41 @@ export default function ServicesPage() {
           <div className="srs-3d-form-crown" />
           <form onSubmit={submitCmp} className="grid gap-4 p-6 md:grid-cols-2 md:p-8">
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Type / प्रकार</label>
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'प्रकार' : 'Type'}</label>
               <select className="srs-input-3d" value={cmp.entry_type} onChange={(e) => setCmp({ ...cmp, entry_type: e.target.value })}>
-                <option value="COMPLAINT">Complaint / शिकायत</option>
-                <option value="SUGGESTION">Suggestion / सुझाव</option>
+                <option value="COMPLAINT">{isHi ? 'शिकायत' : 'Complaint'}</option>
+                <option value="SUGGESTION">{isHi ? 'सुझाव' : 'Suggestion'}</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">District / जिला (Optional)</label>
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'जिला (वैकल्पिक)' : 'District (Optional)'}</label>
               <SearchableSelect
                 value={String(cmp.district_unit_id)}
                 onChange={(val) => setCmp({ ...cmp, district_unit_id: val })}
                 options={districtOptions}
-                placeholder="Select District (Optional)"
-                searchPlaceholder="Search district..."
+                placeholder={isHi ? 'जिला चुनें (वैकल्पिक)' : 'Select District (Optional)'}
+                searchPlaceholder={isHi ? 'जिला खोजें...' : 'Search district...'}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Your Name / आपका नाम *</label>
-              <input required placeholder="Full Name" className="srs-input-3d" value={cmp.complainant_name} onChange={(e) => setCmp({ ...cmp, complainant_name: e.target.value })} />
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'आपका नाम *' : 'Your Name *'}</label>
+              <input required placeholder={isHi ? 'पूरा नाम' : 'Full Name'} className="srs-input-3d" value={cmp.complainant_name} onChange={(e) => setCmp({ ...cmp, complainant_name: e.target.value })} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Mobile Number / मोबाइल *</label>
-              <input required maxLength={10} placeholder="10-digit Mobile" className="srs-input-3d font-mono" value={cmp.complainant_mobile} onChange={(e) => setCmp({ ...cmp, complainant_mobile: e.target.value.replace(/\D/g, '') })} />
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'मोबाइल नंबर *' : 'Mobile Number *'}</label>
+              <input required maxLength={10} placeholder={isHi ? '10 अंकों का मोबाइल' : '10-digit Mobile'} className="srs-input-3d font-mono" value={cmp.complainant_mobile} onChange={(e) => setCmp({ ...cmp, complainant_mobile: e.target.value.replace(/\D/g, '') })} />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Subject / विषय *</label>
-              <input required placeholder="Brief subject" className="srs-input-3d" value={cmp.subject} onChange={(e) => setCmp({ ...cmp, subject: e.target.value })} />
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'विषय *' : 'Subject *'}</label>
+              <input required placeholder={isHi ? 'संक्षिप्त विषय लिखें' : 'Brief subject'} className="srs-input-3d" value={cmp.subject} onChange={(e) => setCmp({ ...cmp, subject: e.target.value })} />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Description / पूरा विवरण *</label>
-              <textarea required rows={3} placeholder="Write complete complaint or suggestion..." className="srs-input-3d" value={cmp.description} onChange={(e) => setCmp({ ...cmp, description: e.target.value })} />
+              <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'पूरा विवरण *' : 'Description *'}</label>
+              <textarea required rows={3} placeholder={isHi ? 'अपनी शिकायत या सुझाव विस्तार से लिखें...' : 'Write complete complaint or suggestion...'} className="srs-input-3d" value={cmp.description} onChange={(e) => setCmp({ ...cmp, description: e.target.value })} />
             </div>
             <div className="md:col-span-2">
               <button type="submit" className="btn-primary px-6 py-3 text-sm">
-                <MessageSquareWarning className="h-4 w-4" /> Submit Complaint / Suggestion
+                <MessageSquareWarning className="h-4 w-4" /> {isHi ? 'शिकायत / सुझाव दर्ज करें' : 'Submit Complaint / Suggestion'}
               </button>
             </div>
           </form>

@@ -56,13 +56,13 @@ const PAGE_META = {
 };
 
 const HIERARCHY_TIERS = [
-  { icon: Flag, en: 'National', hi: 'राष्ट्रीय', sub: 'HQ & Core Team' },
-  { icon: MapPin, en: 'State', hi: 'प्रदेश', sub: 'State Units' },
-  { icon: Building2, en: 'District', hi: 'जिला', sub: 'District Executive' },
-  { icon: Landmark, en: 'Assembly', hi: 'विधानसभा', sub: 'Vidhan Sabha' },
-  { icon: Layers, en: 'Mandal', hi: 'मंडल', sub: 'Mandal Teams' },
-  { icon: Home, en: 'Ward', hi: 'वार्ड', sub: 'Urban Wards' },
-  { icon: Users, en: 'Gram Panchayat', hi: 'ग्राम पंचायत', sub: 'Grassroots Seva' },
+  { icon: Flag, en: 'National', hi: 'राष्ट्रीय', subEn: 'HQ & Core Team', subHi: 'मुख्यालय व मुख्य टीम' },
+  { icon: MapPin, en: 'State', hi: 'प्रदेश', subEn: 'State Units', subHi: 'प्रदेश इकाइयाँ' },
+  { icon: Building2, en: 'District', hi: 'जिला', subEn: 'District Executive', subHi: 'जिला कार्यकारिणी' },
+  { icon: Landmark, en: 'Assembly', hi: 'विधानसभा', subEn: 'Vidhan Sabha', subHi: 'विधानसभा इकाई' },
+  { icon: Layers, en: 'Mandal', hi: 'मंडल', subEn: 'Mandal Teams', subHi: 'मंडल टीम' },
+  { icon: Home, en: 'Ward', hi: 'वार्ड', subEn: 'Urban Wards', subHi: 'शहरी वार्ड' },
+  { icon: Users, en: 'Gram Panchayat', hi: 'ग्राम पंचायत', subEn: 'Grassroots Seva', subHi: 'ग्रामीण सेवा' },
 ];
 
 export default function AboutPage() {
@@ -292,11 +292,13 @@ export default function AboutPage() {
                         “{lang === 'hi' ? current.content_hi : current.content_en}”
                       </p>
                       <div className="mt-4 flex items-center gap-3 pt-2">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF6A] bg-[#4A0B13] text-xs font-extrabold text-[#F5D696]">
+                        <div className="notranslate flex h-10 w-10 items-center justify-center rounded-full border border-[#D4AF6A] bg-[#4A0B13] text-xs font-extrabold text-[#F5D696]" translate="no">
                           DJ
                         </div>
                         <div>
-                          <div className="text-sm font-extrabold text-[#4A0B13]">धर्मेंद्र जायसवाल (Dharmendra Jaiswal)</div>
+                          <div className="text-sm font-extrabold text-[#4A0B13]">
+                            {lang === 'hi' ? 'धर्मेंद्र जायसवाल' : 'Dharmendra Jaiswal'}
+                          </div>
                           <div className="text-[11px] text-[#7E4D37]">
                             {lang === 'hi' ? 'राष्ट्रीय अध्यक्ष • शिव राष्ट्र सेना' : 'National President • Shiv Rashtra Sena'}
                           </div>
@@ -366,7 +368,7 @@ export default function AboutPage() {
                 <tier.icon className="h-4 w-4" />
               </div>
               <div className="text-xs font-extrabold text-[#4A0B13]">{lang === 'hi' ? tier.hi : tier.en}</div>
-              <div className="mt-0.5 text-[10px] text-[#7E4D37]">{tier.sub}</div>
+              <div className="mt-0.5 text-[10px] text-[#7E4D37]">{lang === 'hi' ? tier.subHi : tier.subEn}</div>
             </div>
           ))}
         </div>
@@ -411,15 +413,15 @@ export default function AboutPage() {
             <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs text-[#F2E3C9]">
               <div className="flex items-start gap-2 rounded-xl border border-[#C8A15A]/30 bg-white/5 p-3">
                 <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-[#F5D696]" />
-                <span>QR-verified Digital ID Cards & Appointment Letters</span>
+                <span>{lang === 'hi' ? 'QR सत्यापित डिजिटल आईडी कार्ड एवं नियुक्ति पत्र' : 'QR-verified Digital ID Cards & Appointment Letters'}</span>
               </div>
               <div className="flex items-start gap-2 rounded-xl border border-[#C8A15A]/30 bg-white/5 p-3">
                 <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#F5D696]" />
-                <span>3 Isolated Databases (Core, Civic & Election Compliance)</span>
+                <span>{lang === 'hi' ? '3 पृथक डेटाबेस (संगठन, जन संवाद एवं चुनावी अनुपालन)' : '3 Isolated Databases (Core, Civic & Election Compliance)'}</span>
               </div>
               <div className="flex items-start gap-2 rounded-xl border border-[#C8A15A]/30 bg-white/5 p-3">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#F5D696]" />
-                <span>Mandatory OTP, Consent & DNC protection</span>
+                <span>{lang === 'hi' ? 'अनिवार्य OTP सत्यापन, सहमति एवं DNC सुरक्षा' : 'Mandatory OTP, Consent & DNC protection'}</span>
               </div>
             </div>
           </div>

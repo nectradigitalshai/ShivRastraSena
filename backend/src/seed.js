@@ -619,7 +619,7 @@ function seedIfEmpty() {
     ['tagline', 'WEBSITE', 'ONE ORGANIZATION – ONE DIGITAL PLATFORM', 'Project tagline'],
     ['contact_email', 'WEBSITE', 'contact@shivrashtrasena.org', 'Public contact email'],
     ['contact_phone', 'WEBSITE', '+91-11-4000-0001', 'National helpline'],
-    ['default_language', 'APP', 'hi', 'Default language (hi | en)'],
+    ['default_language', 'APP', 'en', 'Default language (en | hi)'],
     ['supported_languages', 'APP', 'hi,en', 'Supported languages (extensible)'],
     ['online_payment_enabled', 'PAYMENT', 'false', 'Online payment disabled by default; ready for future activation'],
     ['data_retention_years', 'PRIVACY', '5', 'Retention period for inactive logs'],

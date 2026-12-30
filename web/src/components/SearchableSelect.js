@@ -12,7 +12,7 @@ export default function SearchableSelect({
   onChange,
   options = [],
   placeholder = 'Select...',
-  searchPlaceholder = 'Search / खोजें...',
+  searchPlaceholder = 'Search...',
   disabled = false,
   loading = false,
   required = false,

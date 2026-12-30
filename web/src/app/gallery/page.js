@@ -160,12 +160,12 @@ export default function GalleryPage() {
             className="w-full cursor-pointer appearance-none rounded-xl border border-[#C8A15A] bg-gradient-to-r from-[#4A0B13] to-[#64131E] py-2.5 pl-9 pr-9 text-xs font-bold text-[#FFF4DC] shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#EE6600]"
           >
             <option value="ALL_INDIA" className="bg-[#FFFDF7] text-[#4A0B13]">
-              {lang === 'hi' ? 'संपूर्ण भारत (National Gallery - All India)' : 'All India (National Gallery)'}
+              {lang === 'hi' ? 'संपूर्ण भारत (राष्ट्रीय गैलरी)' : 'All India (National Gallery)'}
             </option>
             {allStates.map((s) => (
               <option key={s.key} value={s.key} className="bg-[#FFFDF7] text-[#4A0B13]">
                 {s.name_hi
-                  ? (lang === 'hi' ? `${s.name_hi} (${s.name_en})` : `${s.name_en} (${s.name_hi})`)
+                  ? (lang === 'hi' ? s.name_hi : s.name_en)
                   : s.name_en}
               </option>
             ))}
@@ -185,13 +185,13 @@ export default function GalleryPage() {
             >
               <option value="">
                 {lang === 'hi'
-                  ? `जिला चुनें (${stateDistricts.length} जिले) / Select District`
+                  ? `जिला चुनें (${stateDistricts.length} जिले)`
                   : `Select District (${stateDistricts.length} districts)`}
               </option>
               {stateDistricts.map((d) => (
                 <option key={d.key} value={d.key}>
                   {d.name_hi
-                    ? (lang === 'hi' ? `${d.name_hi} (${d.name_en})` : `${d.name_en} (${d.name_hi})`)
+                    ? (lang === 'hi' ? d.name_hi : d.name_en)
                     : d.name_en}
                 </option>
               ))}
@@ -229,20 +229,24 @@ export default function GalleryPage() {
                 <p className="mt-1 text-xs text-[#5E3A30]">{m.caption}</p>
                 <div className="mt-3 flex flex-wrap gap-1">
                   {[
-                    m.event_title_en ? `EVENT:${m.event_title_en}` : null,
+                    m.event_title_en
+                      ? (lang === 'hi' ? `कार्यक्रम: ${m.event_title_hi || m.event_title_en}` : `Event: ${m.event_title_en}`)
+                      : null,
                     (lang === 'hi' ? m.district_hi : (m.district_en || m.district_hi))
-                      ? `DISTRICT:${lang === 'hi' ? m.district_hi : (m.district_en || m.district_hi)}`
+                      ? (lang === 'hi' ? `जिला: ${m.district_hi}` : `District: ${m.district_en || m.district_hi}`)
                       : null,
                     (lang === 'hi' ? m.state_hi : (m.state_en || m.state_hi))
-                      ? `STATE:${lang === 'hi' ? m.state_hi : (m.state_en || m.state_hi)}`
+                      ? (lang === 'hi' ? `प्रदेश: ${m.state_hi}` : `State: ${m.state_en || m.state_hi}`)
                       : null,
-                    'NATIONAL:All India Gallery',
+                    lang === 'hi' ? 'राष्ट्रीय: अखिल भारतीय गैलरी' : 'National: All India Gallery',
                   ].filter(Boolean).map((g) => (
                     <span key={g} className="badge bg-[#FFEDD5] text-[#9A3412] text-[10px]">{g}</span>
                   ))}
                 </div>
                 <div className="mt-2 text-[10px] text-[#7E4D37]">
-                  Date: {m.media_date} • SHA-256 Verified Unique • Single DB Record #{m.id}
+                  {lang === 'hi'
+                    ? `दिनांक: ${m.media_date} • SHA-256 सत्यापित अद्वितीय • एकल रिकॉर्ड #${m.id}`
+                    : `Date: ${m.media_date} • SHA-256 Verified Unique • Single DB Record #${m.id}`}
                 </div>
               </div>
             </div>

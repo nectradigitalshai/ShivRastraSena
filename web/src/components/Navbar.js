@@ -71,7 +71,9 @@ export default function Navbar() {
             <img src="/logo.webp" alt="Shiv Rashtra Sena Logo" className="h-11 w-11 object-contain drop-shadow-[0_2px_6px_rgba(255,180,50,0.35)]" />
             <div>
               <div className="text-base font-extrabold leading-tight tracking-wide text-[#FFF4DC]">{brandName}</div>
-              <div className="text-[10px] font-medium text-[#E2BB80]">Digital Organization System</div>
+              <div className="text-[10px] font-medium text-[#E2BB80]">
+                {lang === 'hi' ? 'डिजिटल संगठन प्रणाली' : 'Digital Organization System'}
+              </div>
             </div>
           </Link>
 

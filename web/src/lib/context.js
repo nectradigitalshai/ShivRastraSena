@@ -17,7 +17,7 @@ function clearLeftoverGoogTransCookie() {
 }
 
 export function AppProvider({ children }) {
-  const [lang, setLangState] = useState('hi');
+  const [lang, setLangState] = useState('en');
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [siteSettings, setSiteSettings] = useState({});

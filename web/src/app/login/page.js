@@ -78,10 +78,10 @@ export default function LoginPage() {
 
           <div className="mb-5 flex gap-2">
             <button onClick={() => setMode('password')} className={mode === 'password' ? 'btn-navy !py-2 text-xs' : 'btn-outline !py-2 text-xs'}>
-              <KeyRound className="h-3.5 w-3.5" /> Password
+              <KeyRound className="h-3.5 w-3.5" /> {lang === 'hi' ? 'पासवर्ड' : 'Password'}
             </button>
             <button onClick={() => setMode('otp')} className={mode === 'otp' ? 'btn-navy !py-2 text-xs' : 'btn-outline !py-2 text-xs'}>
-              <Smartphone className="h-3.5 w-3.5" /> Mobile OTP
+              <Smartphone className="h-3.5 w-3.5" /> {lang === 'hi' ? 'मोबाइल OTP' : 'Mobile OTP'}
             </button>
           </div>
 
@@ -91,27 +91,27 @@ export default function LoginPage() {
           {mode === 'password' ? (
             <form onSubmit={doPasswordLogin} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Mobile or Email</label>
+                <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{lang === 'hi' ? 'मोबाइल नंबर या ईमेल' : 'Mobile or Email'}</label>
                 <input required className="srs-input-3d" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="9000000001" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#4A0B13]">Password</label>
+                <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{lang === 'hi' ? 'पासवर्ड' : 'Password'}</label>
                 <input required type="password" className="srs-input-3d" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
               </div>
               <button type="submit" className="btn-primary w-full py-3 text-sm">
-                Sign In <ArrowRight className="h-4 w-4" />
+                {lang === 'hi' ? 'लॉगिन करें' : 'Sign In'} <ArrowRight className="h-4 w-4" />
               </button>
             </form>
           ) : (
             <form onSubmit={verifyOtpLogin} className="space-y-4">
               <div className="flex gap-2">
-                <input required maxLength={10} placeholder="10-digit Mobile" className="srs-input-3d font-mono" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
-                <button type="button" onClick={sendOtp} className="btn-outline shrink-0 text-xs">Send OTP</button>
+                <input required maxLength={10} placeholder={lang === 'hi' ? '10 अंकों का मोबाइल' : '10-digit Mobile'} className="srs-input-3d font-mono" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))} />
+                <button type="button" onClick={sendOtp} className="btn-outline shrink-0 text-xs">{lang === 'hi' ? 'OTP भेजें' : 'Send OTP'}</button>
               </div>
               {otpSent && (
                 <>
-                  <input required placeholder="Enter OTP (123456)" className="srs-input-3d font-mono tracking-widest" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
-                  <button type="submit" className="btn-primary w-full py-3 text-sm">Verify & Login</button>
+                  <input required placeholder={lang === 'hi' ? 'OTP दर्ज करें (123456)' : 'Enter OTP (123456)'} className="srs-input-3d font-mono tracking-widest" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
+                  <button type="submit" className="btn-primary w-full py-3 text-sm">{lang === 'hi' ? 'सत्यापित कर लॉगिन करें' : 'Verify & Login'}</button>
                 </>
               )}
             </form>
@@ -122,9 +122,13 @@ export default function LoginPage() {
       <div className="card-ornate p-6 lg:col-span-6 md:p-8">
         <h2 suppressHydrationWarning className="flex items-center gap-2 text-base font-extrabold text-[#4A0B13]">
           <ShieldCheck className="h-5 w-5 text-[#C24B00]" />
-          Quick Demo Credentials (Click to Fill)
+          {lang === 'hi' ? 'डेमो खाते (स्वतः भरने हेतु क्लिक करें)' : 'Quick Demo Credentials (Click to Fill)'}
         </h2>
-        <p className="mb-4 text-xs text-[#6E4938]">Test RBAC scoping, Head Office approval, CMS panel, AI calling & Member Dashboard.</p>
+        <p className="mb-4 text-xs text-[#6E4938]">
+          {lang === 'hi'
+            ? 'विभिन्न अधिकार स्तर, मुख्यालय स्वीकृति, CMS पैनल, AI कॉलिंग एवं सदस्य डैशबोर्ड की जाँच करें।'
+            : 'Test RBAC scoping, Head Office approval, CMS panel, AI calling & Member Dashboard.'}
+        </p>
         <div className="space-y-2.5">
           {DEMO_ACCOUNTS.map((a) => (
             <button

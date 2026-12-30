@@ -49,17 +49,19 @@ export default function VerifyQrPage() {
             <div>
               <div className={`mb-5 flex items-center justify-center gap-2 rounded-xl p-4 text-sm font-bold ${result.valid ? 'border border-emerald-300 bg-emerald-50 text-emerald-800' : 'border border-red-300 bg-red-50 text-red-800'}`}>
                 {result.valid ? <CheckCircle2 className="h-6 w-6" /> : <XCircle className="h-6 w-6" />}
-                {result.valid ? 'VERIFIED & VALID / यह रिकॉर्ड पूर्णतः वैध एवं सत्यापित है' : 'INVALID OR REVOKED / अमान्य या निरस्त'}
+                {result.valid
+                  ? (lang === 'hi' ? 'यह रिकॉर्ड पूर्णतः वैध एवं सत्यापित है' : 'VERIFIED & VALID')
+                  : (lang === 'hi' ? 'अमान्य या निरस्त रिकॉर्ड' : 'INVALID OR REVOKED')}
               </div>
 
               <dl className="divide-y divide-[#E2BB80]/40 text-sm">
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">Credential Type</dt><dd className="font-bold text-[#4A0B13]">{result.kind}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">Reference Number</dt><dd className="font-mono font-bold text-[#4A0B13]">{result.number}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">Holder Name</dt><dd className="font-extrabold text-[#4A0B13]">{result.holderName}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">Designation / Tier</dt><dd className="text-right font-bold text-[#C24B00]">{result.designation}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">Organization Unit</dt><dd className="text-right font-semibold text-[#4F322B]">{result.orgUnit}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">Issued On</dt><dd className="text-[#4F322B]">{String(result.issuedAt || '').slice(0, 10)}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">Valid Until</dt><dd className="text-[#4F322B]">{result.validUntil || 'Active / सक्रिय'}</dd></div>
+                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'दस्तावेज़ प्रकार' : 'Credential Type'}</dt><dd className="font-bold text-[#4A0B13]">{result.kind}</dd></div>
+                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'संदर्भ संख्या' : 'Reference Number'}</dt><dd className="font-mono font-bold text-[#4A0B13]">{result.number}</dd></div>
+                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'धारक का नाम' : 'Holder Name'}</dt><dd className="font-extrabold text-[#4A0B13]">{result.holderName}</dd></div>
+                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'पद / श्रेणी' : 'Designation / Tier'}</dt><dd className="text-right font-bold text-[#C24B00]">{result.designation}</dd></div>
+                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'संगठन इकाई' : 'Organization Unit'}</dt><dd className="text-right font-semibold text-[#4F322B]">{result.orgUnit}</dd></div>
+                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'जारी तिथि' : 'Issued On'}</dt><dd className="text-[#4F322B]">{String(result.issuedAt || '').slice(0, 10)}</dd></div>
+                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'वैधता तिथि' : 'Valid Until'}</dt><dd className="text-[#4F322B]">{result.validUntil || (lang === 'hi' ? 'सक्रिय' : 'Active')}</dd></div>
               </dl>
             </div>
           )}

@@ -8,12 +8,17 @@ const router = express.Router();
 const CACHE_FILE = path.join(DATA_DIR, 'translations_cache.json');
 const cache = new Map();
 
-// Load persistent translation cache if present
+// Load persistent translation cache if present (sanitizing any old markup leaks or bad acronyms)
 try {
   if (fs.existsSync(CACHE_FILE)) {
     const raw = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
     for (const [k, v] of Object.entries(raw)) {
-      if (typeof v === 'string' && v.trim()) cache.set(k, v);
+      if (typeof v !== 'string' || !v.trim()) continue;
+      const sepIdx = k.indexOf('::');
+      const srcText = sepIdx >= 0 ? k.slice(sepIdx + 2) : k;
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(srcText) || /^[A-Z0-9._-]{1,4}$/.test(srcText) || /^[A-Z][A-Z0-9_]{2,}$/.test(srcText)) continue;
+      const cleaned = v.replace(/<\/?(?:g|x|bx|ex|bpt|ept|ph)\b[^>]*\/?>/gi, '').replace(/\s{2,}/g, ' ').trim();
+      if (cleaned) cache.set(k, cleaned);
     }
   }
 } catch {}
@@ -43,6 +48,27 @@ const TARGET_FALLBACKS = {
   kha: ['en'],
 };
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const URL_RE = /^https?:\/\//i;
+const SHORT_ACRONYM_RE = /^[A-Z0-9._-]{1,4}$/;
+const SNAKE_ENUM_RE = /^[A-Z][A-Z0-9_]{2,}$/;
+
+function stripMarkup(str) {
+  return String(str || '')
+    .replace(/<\/?g\b[^>]*>/gi, '')
+    .replace(/<\/?(?:x|bx|ex|bpt|ept|ph)\b[^>]*\/?>/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function shouldSkipText(text) {
+  if (!text || text.length > 480) return true;
+  if (!/[\p{L}]/u.test(text)) return true;
+  if (EMAIL_RE.test(text) || URL_RE.test(text)) return true;
+  if (SHORT_ACRONYM_RE.test(text) || SNAKE_ENUM_RE.test(text)) return true;
+  return false;
+}
+
 function detectSourceLang(text) {
   // Check Devanagari vs Latin
   return /[\u0900-\u097F]/.test(text) ? 'hi' : 'en';
@@ -50,7 +76,7 @@ function detectSourceLang(text) {
 
 function isUsefulTranslation(orig, translated) {
   if (!translated || typeof translated !== 'string') return false;
-  const t = translated.trim();
+  const t = stripMarkup(translated);
   if (!t) return false;
   if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR/i.test(t)) return false;
   return t !== orig;
@@ -66,7 +92,7 @@ async function fetchMyMemory(text, src, target) {
     const data = await res.json();
     if (Number(data?.responseStatus) !== 200) return null;
     const out = data?.responseData?.translatedText;
-    return typeof out === 'string' && out.trim() ? out.trim() : null;
+    return typeof out === 'string' && out.trim() ? stripMarkup(out) : null;
   } catch {
     return null;
   } finally {
@@ -76,14 +102,15 @@ async function fetchMyMemory(text, src, target) {
 
 async function translateSingle(text, target) {
   const trimmed = text.trim();
-  if (!trimmed || trimmed.length > 480) return text;
-  if (!/[\p{L}]/u.test(trimmed)) return text;
+  if (shouldSkipText(trimmed)) return text;
 
   const src = detectSourceLang(trimmed);
   if (src === target) return text;
+  // Don't machine-translate mixed Hindi+English lines into Hindi
+  if (target === 'hi' && /[\u0900-\u097F]/.test(trimmed)) return text;
 
   const key = `${target}::${trimmed}`;
-  if (cache.has(key)) return cache.get(key);
+  if (cache.has(key)) return stripMarkup(cache.get(key));
 
   let translated = await fetchMyMemory(trimmed, src, target);
   if (!isUsefulTranslation(trimmed, translated) && TARGET_FALLBACKS[target]) {
@@ -95,9 +122,12 @@ async function translateSingle(text, target) {
   }
 
   if (translated && !/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR/i.test(translated)) {
-    cache.set(key, translated);
-    schedulePersist();
-    return translated;
+    const cleaned = stripMarkup(translated);
+    if (cleaned) {
+      cache.set(key, cleaned);
+      schedulePersist();
+      return cleaned;
+    }
   }
   return text;
 }

@@ -8,6 +8,16 @@ const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'INPUT'
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
 const LETTER_RE = /[\p{L}]/u;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const URL_RE = /^https?:\/\//i;
+const SHORT_ACRONYM_RE = /^[A-Z0-9._-]{1,4}$/;
+const SNAKE_ENUM_RE = /^[A-Z][A-Z0-9_]{2,}$/;
+
+function stripMarkup(str) {
+  return String(str || '')
+    .replace(/<\/?(?:g|x|bx|ex|bpt|ept|ph)\b[^>]*\/?>/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
 
 // Per-node memory so switching between ANY languages stays 100% pure & React-safe
 const origTextMap = new WeakMap();
@@ -35,7 +45,7 @@ function collectTextNodes(roots) {
       if (!parent || shouldSkipElement(parent)) continue;
       const currentVal = node.nodeValue || '';
       const trimmed = currentVal.trim();
-      if (!trimmed || trimmed.length > 480 || !LETTER_RE.test(trimmed) || EMAIL_RE.test(trimmed)) continue;
+      if (!trimmed || trimmed.length > 480 || !LETTER_RE.test(trimmed) || EMAIL_RE.test(trimmed) || URL_RE.test(trimmed)) continue;
 
       // Capture pristine source text; if React updated this text node independently, refresh source!
       const prevWritten = lastWrittenMap.get(node);
@@ -50,8 +60,10 @@ function collectTextNodes(roots) {
 }
 
 function needsTranslation(origTrimmed, targetLang) {
+  // Never machine-translate short uppercase acronyms (DJ, QR, OTP, AI, RSVP, DNC, DB, API, SMS, PDF, etc.) or enum codes
+  if (SHORT_ACRONYM_RE.test(origTrimmed) || SNAKE_ENUM_RE.test(origTrimmed)) return false;
   const hasDevanagari = DEVANAGARI_RE.test(origTrimmed);
-  // In Hindi mode, skip text already in Devanagari (translate English UI/badges -> Hindi)
+  // In Hindi mode, skip anything already containing Devanagari (prevents mangling mixed Hindi/technical labels)
   if (targetLang === 'hi') return !hasDevanagari;
   // In English mode, skip text already in Latin (translate Hindi DB cards -> English)
   if (targetLang === 'en') return hasDevanagari;
@@ -144,8 +156,10 @@ export default function AutoTranslator() {
           });
           if (myRun !== runIdRef.current) return;
           const map = res?.translations || {};
-          for (const [origTrim, translated] of Object.entries(map)) {
-            if (typeof translated !== 'string' || !translated.trim()) continue;
+          for (const [origTrim, rawTranslated] of Object.entries(map)) {
+            if (typeof rawTranslated !== 'string') continue;
+            const translated = stripMarkup(rawTranslated);
+            if (!translated) continue;
             clientCache.set(`${target}::${origTrim}`, translated);
             const entries = pendingByOrig.get(origTrim) || [];
             for (const { node, origRaw } of entries) {

@@ -118,7 +118,9 @@ export default function NewsPage() {
                     )}
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#31050A]/80 via-[#31050A]/10 to-transparent" />
                     <span className="absolute left-3.5 top-3.5 rounded-full border border-[#E2BB80]/80 bg-[#3A070E]/85 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F5D696] backdrop-blur-sm">
-                      {String(a.category || 'NEWS').replace('_', ' ')}
+                      {lang === 'hi'
+                        ? (CATEGORIES.find((c) => c.key === String(a.category || '').toUpperCase())?.hi || String(a.category || 'समाचार').replace('_', ' '))
+                        : String(a.category || 'NEWS').replace('_', ' ')}
                     </span>
                     {Boolean(a.is_featured) && (
                       <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#FF7E14] to-[#DE5500] px-2.5 py-0.5 text-[10px] font-bold text-white shadow">

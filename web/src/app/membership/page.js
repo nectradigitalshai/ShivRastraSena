@@ -15,15 +15,15 @@ function normName(v = '') {
   return String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-const GENDER_OPTIONS = [
-  { value: 'MALE', label: 'Male / पुरुष', searchText: 'male purush man m' },
-  { value: 'FEMALE', label: 'Female / महिला', searchText: 'female mahila woman f' },
-  { value: 'OTHER', label: 'Other / अन्य', searchText: 'other anya' },
-];
-
 export default function MembershipPage() {
   const { lang, loginSuccess, cmsPages } = useApp();
+  const isHi = lang === 'hi';
   const pageMeta = cmsPages?.PAGE_MEMBERSHIP;
+  const genderOptions = useMemo(() => [
+    { value: 'MALE', label: isHi ? 'पुरुष' : 'Male', searchText: 'male purush man m पुरुष' },
+    { value: 'FEMALE', label: isHi ? 'महिला' : 'Female', searchText: 'female mahila woman f महिला' },
+    { value: 'OTHER', label: isHi ? 'अन्य' : 'Other', searchText: 'other anya अन्य' },
+  ], [isHi]);
   const [tab, setTab] = useState('apply');
   const [paymentCfg, setPaymentCfg] = useState(null);
 
@@ -161,20 +161,20 @@ export default function MembershipPage() {
   const stateOptions = useMemo(
     () => allStates.map((s) => ({
       value: s.name_en,
-      label: s.name_hi ? `${s.name_hi} (${s.name_en})` : s.name_en,
-      sublabel: `${s.districts.length} Districts`,
+      label: isHi ? (s.name_hi || s.name_en) : s.name_en,
+      sublabel: isHi ? `${s.districts.length} जिले` : `${s.districts.length} Districts`,
       searchText: `${s.name_en} ${s.name_hi}`,
     })),
-    [allStates]
+    [allStates, isHi]
   );
 
   const districtOptions = useMemo(
     () => stateDistricts.map((d) => ({
       value: d.name_en,
-      label: d.name_hi ? `${d.name_hi} (${d.name_en})` : d.name_en,
+      label: isHi ? (d.name_hi || d.name_en) : d.name_en,
       searchText: `${d.name_en} ${d.name_hi}`,
     })),
-    [stateDistricts]
+    [stateDistricts, isHi]
   );
 
   const assemblyOptions = useMemo(
@@ -258,7 +258,9 @@ export default function MembershipPage() {
       loginSuccess(d.token, d.user);
       const me = await apiFetch('/auth/me');
       setCreatedCard(me.cards?.[0] || null);
-      setStatusMsg(`बधाई! आपकी अस्थायी सदस्यता संख्या: ${d.tempMemberNo} (Status: TEMPORARY / PENDING APPROVAL)`);
+      setStatusMsg(isHi
+        ? `बधाई! आपकी अस्थायी सदस्यता संख्या: ${d.tempMemberNo} (स्थिति: अस्थायी / स्वीकृति लंबित)`
+        : `Congratulations! Your Temporary Membership No: ${d.tempMemberNo} (Status: TEMPORARY / PENDING APPROVAL)`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setErrorMsg(err.message);
@@ -293,7 +295,7 @@ export default function MembershipPage() {
     form.district_name,
     resolvedAsm,
     resolvedMandal,
-    form.mandal_name ? (form.area_type === 'URBAN' ? 'शहरी / Urban' : 'ग्रामीण / Rural') : '',
+    form.mandal_name ? (form.area_type === 'URBAN' ? (isHi ? 'शहरी' : 'Urban') : (isHi ? 'ग्रामीण' : 'Rural')) : '',
     resolvedLocality,
     form.pincode.length === 6 ? `PIN ${form.pincode}` : '',
   ].filter(Boolean);
@@ -353,14 +355,14 @@ export default function MembershipPage() {
           onClick={() => setTab('apply')}
           className={tab === 'apply' ? 'btn-navy px-5 py-2.5 text-sm shadow-lg' : 'btn-outline px-5 py-2.5 text-sm'}
         >
-          <User className="h-4 w-4" /> {lang === 'hi' ? 'नया आवेदन (Free Temp)' : 'New Application (Free Temp)'}
+          <User className="h-4 w-4" /> {isHi ? 'नया आवेदन (निःशुल्क अस्थायी)' : 'New Application (Free Temp)'}
         </button>
         <button
           type="button"
           onClick={() => setTab('status')}
           className={tab === 'status' ? 'btn-navy px-5 py-2.5 text-sm shadow-lg' : 'btn-outline px-5 py-2.5 text-sm'}
         >
-          <Search className="h-4 w-4" /> {lang === 'hi' ? 'आवेदन की स्थिति / Lookup' : 'Application Status Lookup'}
+          <Search className="h-4 w-4" /> {isHi ? 'आवेदन की स्थिति जांचें' : 'Application Status Lookup'}
         </button>
       </div>
 
@@ -402,7 +404,7 @@ export default function MembershipPage() {
                     {s.done ? <CheckCircle2 className="h-4 w-4" /> : s.num}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#8A5D19]">Step {s.num}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#8A5D19]">{isHi ? `चरण ${s.num}` : `Step ${s.num}`}</div>
                     <div className="truncate text-xs font-extrabold text-[#4A0B13]">{s.label}</div>
                   </div>
                 </div>
@@ -427,30 +429,30 @@ export default function MembershipPage() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-[#4A0B13]">पूरा नाम / Full Name *</label>
-                  <input required placeholder="Enter full name" className="srs-input-3d" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+                  <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'पूरा नाम *' : 'Full Name *'}</label>
+                  <input required placeholder={isHi ? 'अपना पूरा नाम लिखें' : 'Enter full name'} className="srs-input-3d" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-[#4A0B13]">पिता / पति का नाम *</label>
-                  <input required placeholder="Father / Husband name" className="srs-input-3d" value={form.father_or_husband_name} onChange={(e) => setForm({ ...form, father_or_husband_name: e.target.value })} />
+                  <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'पिता / पति का नाम *' : 'Father / Husband Name *'}</label>
+                  <input required placeholder={isHi ? 'पिता या पति का नाम लिखें' : 'Father / Husband name'} className="srs-input-3d" value={form.father_or_husband_name} onChange={(e) => setForm({ ...form, father_or_husband_name: e.target.value })} />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-[#4A0B13]">जन्मतिथि / Date of Birth *</label>
+                  <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'जन्मतिथि *' : 'Date of Birth *'}</label>
                   <input required type="date" className="srs-input-3d" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} />
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#4A0B13]">लिंग / Gender</label>
+                    <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'लिंग' : 'Gender'}</label>
                     <SearchableSelect
                       value={form.gender}
                       onChange={(val) => setForm({ ...form, gender: val || 'MALE' })}
-                      options={GENDER_OPTIONS}
-                      placeholder="Gender"
-                      searchPlaceholder="Search gender..."
+                      options={genderOptions}
+                      placeholder={isHi ? 'चुनें' : 'Gender'}
+                      searchPlaceholder={isHi ? 'खोजें...' : 'Search gender...'}
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-bold text-[#4A0B13]">ईमेल / Email (Optional)</label>
+                    <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'ईमेल (वैकल्पिक)' : 'Email (Optional)'}</label>
                     <input type="email" placeholder="example@mail.com" className="srs-input-3d" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
                   </div>
                 </div>
@@ -475,28 +477,28 @@ export default function MembershipPage() {
                 </div>
                 {otpVerified && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> OTP Verified
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {isHi ? 'OTP सत्यापित' : 'OTP Verified'}
                   </span>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <input
-                  required maxLength={10} placeholder="10-digit Mobile Number"
+                  required maxLength={10} placeholder={isHi ? '10 अंकों का मोबाइल नंबर' : '10-digit Mobile Number'}
                   disabled={otpVerified}
                   className="srs-input-3d max-w-xs font-mono tracking-wider"
                   value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value.replace(/\D/g, '') })}
                 />
                 {!otpVerified && (
                   <button type="button" onClick={sendOtp} className="btn-primary !py-2.5 px-5 text-xs">
-                    {otpSent ? 'Resend OTP' : 'Send OTP'}
+                    {otpSent ? (isHi ? 'OTP पुनः भेजें' : 'Resend OTP') : (isHi ? 'OTP भेजें' : 'Send OTP')}
                   </button>
                 )}
               </div>
               {otpSent && !otpVerified && (
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <input placeholder="Enter 6-digit OTP" maxLength={6} className="srs-input-3d max-w-[180px] font-mono tracking-widest" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} />
-                  <button type="button" onClick={verifyOtp} className="btn-navy !py-2.5 px-5 text-xs">Verify OTP</button>
+                  <input placeholder={isHi ? '6 अंकों का OTP दर्ज करें' : 'Enter 6-digit OTP'} maxLength={6} className="srs-input-3d max-w-[180px] font-mono tracking-widest" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} />
+                  <button type="button" onClick={verifyOtp} className="btn-navy !py-2.5 px-5 text-xs">{isHi ? 'OTP सत्यापित करें' : 'Verify OTP'}</button>
                   {devOtpHint && (
                     <span className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">
                       {devOtpHint}
@@ -525,7 +527,7 @@ export default function MembershipPage() {
                   </div>
                 </div>
                 <span className="rounded-full border border-[#C8A15A] bg-[#FEF4DC] px-2.5 py-0.5 text-[10px] font-bold text-[#4A0B13]">
-                  Hindi & English Search
+                  {isHi ? 'हिन्दी एवं अंग्रेज़ी खोज' : 'Hindi & English Search'}
                 </span>
               </div>
 
@@ -547,8 +549,8 @@ export default function MembershipPage() {
                 {/* 1. STATE / UT */}
                 <div>
                   <label className="mb-1 flex items-center justify-between text-xs font-bold text-[#4A0B13]">
-                    <span>1. राज्य / State (UT) *</span>
-                    <span className="text-[10px] font-semibold text-[#C24B00]">{allStates.length} States/UTs</span>
+                    <span>{isHi ? '1. राज्य / केंद्र शासित प्रदेश *' : '1. State / Union Territory *'}</span>
+                    <span className="text-[10px] font-semibold text-[#C24B00]">{allStates.length} {isHi ? 'राज्य/UT' : 'States/UTs'}</span>
                   </label>
                   <SearchableSelect
                     required
@@ -567,17 +569,17 @@ export default function MembershipPage() {
                       setCustomAsm(''); setCustomMandal(''); setCustomLocality('');
                     }}
                     options={stateOptions}
-                    placeholder="Select State / राज्य चुनें"
-                    searchPlaceholder="Search state (e.g. UP, बिहार, Maharashtra)..."
+                    placeholder={isHi ? 'राज्य चुनें' : 'Select State'}
+                    searchPlaceholder={isHi ? 'राज्य खोजें (उदा. उत्तर प्रदेश, बिहार)...' : 'Search state (e.g. UP, Bihar, Maharashtra)...'}
                   />
                 </div>
 
                 {/* 2. DISTRICT */}
                 <div>
                   <label className="mb-1 flex items-center justify-between text-xs font-bold text-[#4A0B13]">
-                    <span>2. जिला / District *</span>
+                    <span>{isHi ? '2. जिला *' : '2. District *'}</span>
                     {form.state_name && (
-                      <span className="text-[10px] font-semibold text-[#C24B00]">{stateDistricts.length} Districts</span>
+                      <span className="text-[10px] font-semibold text-[#C24B00]">{stateDistricts.length} {isHi ? 'जिले' : 'Districts'}</span>
                     )}
                   </label>
                   <SearchableSelect
@@ -597,17 +599,17 @@ export default function MembershipPage() {
                       setCustomAsm(''); setCustomMandal(''); setCustomLocality('');
                     }}
                     options={districtOptions}
-                    placeholder={form.state_name ? 'Select District / जिला चुनें' : 'Select State first'}
-                    searchPlaceholder="Search district (e.g. Kushinagar, देवरिया)..."
+                    placeholder={form.state_name ? (isHi ? 'जिला चुनें' : 'Select District') : (isHi ? 'पहले राज्य चुनें' : 'Select State first')}
+                    searchPlaceholder={isHi ? 'जिला खोजें (उदा. कुशीनगर, देवरिया)...' : 'Search district (e.g. Kushinagar, Deoria)...'}
                   />
                 </div>
 
                 {/* 3. ASSEMBLY / VIDHAN SABHA */}
                 <div>
                   <label className="mb-1 flex items-center justify-between text-xs font-bold text-[#4A0B13]">
-                    <span>3. विधानसभा / Assembly</span>
+                    <span>{isHi ? '3. विधानसभा क्षेत्र' : '3. Assembly Constituency'}</span>
                     {!loadingAsm && form.district_name && (
-                      <span className="text-[10px] font-semibold text-[#C24B00]">{assemblies.length} Seats</span>
+                      <span className="text-[10px] font-semibold text-[#C24B00]">{assemblies.length} {isHi ? 'सीटें' : 'Seats'}</span>
                     )}
                   </label>
                   <SearchableSelect
@@ -617,13 +619,13 @@ export default function MembershipPage() {
                     onChange={(val) => setForm({ ...form, assembly_name: val, locality_name: '', pincode: '' })}
                     options={assemblyOptions}
                     allowCustom
-                    customLabel="Other Assembly / अन्य विधानसभा (Type manually)"
-                    placeholder={form.district_name ? 'Select Assembly / विधानसभा चुनें' : 'Select District first'}
-                    searchPlaceholder="Search assembly or seat no. (e.g. 329, Khadda)..."
+                    customLabel={isHi ? 'अन्य विधानसभा (स्वयं लिखें)' : 'Other Assembly (Type manually)'}
+                    placeholder={form.district_name ? (isHi ? 'विधानसभा चुनें' : 'Select Assembly') : (isHi ? 'पहले जिला चुनें' : 'Select District first')}
+                    searchPlaceholder={isHi ? 'विधानसभा या सीट संख्या खोजें...' : 'Search assembly or seat no. (e.g. 329, Khadda)...'}
                   />
                   {form.assembly_name === '__OTHER__' && (
                     <input
-                      placeholder="Enter Assembly Name"
+                      placeholder={isHi ? 'विधानसभा का नाम लिखें' : 'Enter Assembly Name'}
                       className="srs-input-3d mt-2"
                       value={customAsm}
                       onChange={(e) => setCustomAsm(e.target.value)}
@@ -634,9 +636,9 @@ export default function MembershipPage() {
                 {/* 4. BLOCK / MANDAL */}
                 <div>
                   <label className="mb-1 flex items-center justify-between text-xs font-bold text-[#4A0B13]">
-                    <span>4. ब्लॉक / Block (Mandal)</span>
+                    <span>{isHi ? '4. ब्लॉक (मंडल)' : '4. Block (Mandal)'}</span>
                     {!loadingMandal && form.district_name && (
-                      <span className="text-[10px] font-semibold text-[#C24B00]">{mandals.length} Blocks</span>
+                      <span className="text-[10px] font-semibold text-[#C24B00]">{mandals.length} {isHi ? 'ब्लॉक' : 'Blocks'}</span>
                     )}
                   </label>
                   <SearchableSelect
@@ -649,13 +651,13 @@ export default function MembershipPage() {
                     }}
                     options={mandalOptions}
                     allowCustom
-                    customLabel="Other Block / अन्य ब्लॉक (Type manually)"
-                    placeholder={form.district_name ? 'Select Block / ब्लॉक चुनें' : 'Select District first'}
-                    searchPlaceholder="Search block (e.g. Nebua, Baitalpur)..."
+                    customLabel={isHi ? 'अन्य ब्लॉक (स्वयं लिखें)' : 'Other Block (Type manually)'}
+                    placeholder={form.district_name ? (isHi ? 'ब्लॉक चुनें' : 'Select Block') : (isHi ? 'पहले जिला चुनें' : 'Select District first')}
+                    searchPlaceholder={isHi ? 'ब्लॉक खोजें...' : 'Search block (e.g. Nebua, Baitalpur)...'}
                   />
                   {form.mandal_name === '__OTHER__' && (
                     <input
-                      placeholder="Enter Block / Mandal Name"
+                      placeholder={isHi ? 'ब्लॉक / मंडल का नाम लिखें' : 'Enter Block / Mandal Name'}
                       className="srs-input-3d mt-2"
                       value={customMandal}
                       onChange={(e) => setCustomMandal(e.target.value)}
@@ -664,10 +666,10 @@ export default function MembershipPage() {
                 </div>
               </div>
 
-              {/* Step 5: URBAN (शहरी) / RURAL (ग्रामीण) SELECTOR */}
+              {/* Step 5: URBAN / RURAL SELECTOR */}
               <div className="rounded-xl border border-[#DFC48D] bg-gradient-to-r from-[#FFF9EB] via-[#FFFDF7] to-[#FFF9EB] p-4">
                 <label className="mb-2.5 block text-xs font-extrabold text-[#4A0B13]">
-                  5. क्षेत्र का प्रकार चुनें / Area Type (ग्रामीण या शहरी) *
+                  {isHi ? '5. क्षेत्र का प्रकार चुनें (ग्रामीण या शहरी) *' : '5. Select Area Type (Rural or Urban) *'}
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
@@ -683,7 +685,7 @@ export default function MembershipPage() {
                     }`}
                   >
                     <Trees className={`h-4 w-4 ${!isUrban ? 'text-[#F5D696]' : 'text-[#C24B00]'}`} />
-                    <span>ग्रामीण (Rural / ग्राम पंचायत)</span>
+                    <span>{isHi ? 'ग्रामीण (ग्राम पंचायत)' : 'Rural (Gram Panchayat)'}</span>
                     {!isUrban && <CheckCircle2 className="h-4 w-4 text-emerald-400" />}
                   </button>
 
@@ -700,7 +702,7 @@ export default function MembershipPage() {
                     }`}
                   >
                     <Building2 className={`h-4 w-4 ${isUrban ? 'text-[#F5D696]' : 'text-[#C24B00]'}`} />
-                    <span>शहरी (Urban / शहर / नगर)</span>
+                    <span>{isHi ? 'शहरी (शहर / नगर)' : 'Urban (City / Town)'}</span>
                     {isUrban && <CheckCircle2 className="h-4 w-4 text-emerald-400" />}
                   </button>
                 </div>
@@ -713,12 +715,12 @@ export default function MembershipPage() {
                   <label className="mb-1 flex items-center justify-between text-xs font-bold text-[#4A0B13]">
                     <span>
                       {isUrban
-                        ? '6. शहर / नगर का नाम (City / Town) *'
-                        : '6. ग्राम पंचायत / डाकघर का नाम (Gram Panchayat) *'}
+                        ? (isHi ? '6. शहर / नगर का नाम *' : '6. City / Town Name *')
+                        : (isHi ? '6. ग्राम पंचायत / डाकघर का नाम *' : '6. Gram Panchayat / Post Office *')}
                     </span>
                     {!loadingLoc && localities.length > 0 && (
                       <span className="text-[10px] font-semibold text-[#C24B00]">
-                        {localities.length} {isUrban ? 'Cities/Towns' : 'GPs/POs'}
+                        {localities.length} {isUrban ? (isHi ? 'शहर/नगर' : 'Cities/Towns') : (isHi ? 'ग्राम पंचायत' : 'GPs/POs')}
                       </span>
                     )}
                   </label>
@@ -742,23 +744,25 @@ export default function MembershipPage() {
                     allowCustom
                     customLabel={
                       isUrban
-                        ? 'Other City / Ward / अन्य शहर या वार्ड (Type manually)'
-                        : 'Other Gram Panchayat / Village / अन्य ग्राम (Type manually)'
+                        ? (isHi ? 'अन्य शहर या वार्ड (स्वयं लिखें)' : 'Other City / Ward (Type manually)')
+                        : (isHi ? 'अन्य ग्राम पंचायत या गाँव (स्वयं लिखें)' : 'Other Gram Panchayat / Village (Type manually)')
                     }
                     placeholder={
                       !form.mandal_name
-                        ? 'Select Block first / पहले ब्लॉक चुनें'
+                        ? (isHi ? 'पहले ब्लॉक चुनें' : 'Select Block first')
                         : isUrban
-                          ? 'Select City / Town / शहर चुनें'
-                          : 'Select Gram Panchayat / ग्राम पंचायत चुनें'
+                          ? (isHi ? 'शहर / नगर चुनें' : 'Select City / Town')
+                          : (isHi ? 'ग्राम पंचायत चुनें' : 'Select Gram Panchayat')
                     }
                     searchPlaceholder={
-                      isUrban ? 'Search city/town or PIN...' : 'Search gram panchayat or PIN...'
+                      isUrban
+                        ? (isHi ? 'शहर या पिनकोड खोजें...' : 'Search city/town or PIN...')
+                        : (isHi ? 'ग्राम पंचायत या पिनकोड खोजें...' : 'Search gram panchayat or PIN...')
                     }
                   />
                   {form.locality_name === '__OTHER__' && (
                     <input
-                      placeholder={isUrban ? 'Enter City / Town / Ward Name' : 'Enter Gram Panchayat / Village Name'}
+                      placeholder={isUrban ? (isHi ? 'शहर / वार्ड का नाम लिखें' : 'Enter City / Town / Ward Name') : (isHi ? 'ग्राम पंचायत / गाँव का नाम लिखें' : 'Enter Gram Panchayat / Village Name')}
                       className="srs-input-3d mt-2"
                       value={customLocality}
                       onChange={(e) => setCustomLocality(e.target.value)}
@@ -769,16 +773,16 @@ export default function MembershipPage() {
                 {/* 7. AUTO-FETCHED PIN CODE */}
                 <div>
                   <label className="mb-1 flex items-center justify-between text-xs font-bold text-[#4A0B13]">
-                    <span>7. पिन कोड / PIN Code (Auto-Fetched) *</span>
+                    <span>{isHi ? '7. पिन कोड (स्वतः प्राप्त) *' : '7. PIN Code (Auto-Fetched) *'}</span>
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
                       {loadingPin && <Loader2 className="h-3 w-3 animate-spin" />}
-                      {form.pincode.length === 6 && !loadingPin && pinLookupList.length > 0 && '✓ Verified PIN'}
+                      {form.pincode.length === 6 && !loadingPin && pinLookupList.length > 0 && (isHi ? '✓ सत्यापित पिनकोड' : '✓ Verified PIN')}
                     </span>
                   </label>
                   <input
                     required
                     maxLength={6}
-                    placeholder="Auto-fills on selection or enter 6-digit PIN"
+                    placeholder={isHi ? 'चयन पर स्वतः भरेगा या 6 अंकों का पिनकोड लिखें' : 'Auto-fills on selection or enter 6-digit PIN'}
                     className="srs-input-3d font-mono font-bold tracking-widest"
                     value={form.pincode}
                     onChange={(e) => setForm({ ...form, pincode: e.target.value.replace(/\D/g, '') })}
@@ -812,8 +816,8 @@ export default function MembershipPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#4A0B13]">पूरा पता / Street Address *</label>
-                <textarea required rows={2} placeholder="House no., mohalla / village, landmark..." className="srs-input-3d" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+                <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'पूरा पता *' : 'Street Address *'}</label>
+                <textarea required rows={2} placeholder={isHi ? 'मकान संख्या, मोहल्ला / गाँव, प्रमुख स्थल...' : 'House no., mohalla / village, landmark...'} className="srs-input-3d" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
               </div>
             </div>
 
@@ -821,27 +825,27 @@ export default function MembershipPage() {
             <div className="srs-3d-subcard relative z-10 space-y-3 p-5 text-xs md:p-6">
               <div className="flex items-center gap-2 font-extrabold text-[#4A0B13]">
                 <ShieldCheck className="h-4 w-4 text-[#C24B00]" />
-                {lang === 'hi' ? '4. सहमति एवं आवश्यक घोषणा' : '4. Communication Consent & Declaration'}
+                {isHi ? '4. सहमति एवं आवश्यक घोषणा' : '4. Communication Consent & Declaration'}
               </div>
               <label className="flex cursor-pointer items-start gap-2.5 text-[#4F322B]">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#EE6600]" checked={form.consent_ai_call} onChange={(e) => setForm({ ...form, consent_ai_call: e.target.checked })} />
-                <span>मुझे संगठन की बैठकों एवं कार्यक्रमों की स्वचालित AI Voice Call प्राप्त करने की सहमति है।</span>
+                <span>{isHi ? 'मुझे संगठन की बैठकों एवं कार्यक्रमों की स्वचालित AI वॉइस कॉल प्राप्त करने की सहमति है।' : 'I consent to receive automated AI Voice Calls for organizational meetings and events.'}</span>
               </label>
               <label className="flex cursor-pointer items-start gap-2.5 text-[#4F322B]">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#EE6600]" checked={form.consent_whatsapp} onChange={(e) => setForm({ ...form, consent_whatsapp: e.target.checked })} />
-                <span>मुझे WhatsApp पर आधिकारिक सूचना एवं आमंत्रण प्राप्त करने की सहमति है।</span>
+                <span>{isHi ? 'मुझे WhatsApp पर आधिकारिक सूचना एवं आमंत्रण प्राप्त करने की सहमति है।' : 'I consent to receive official notices and invitations on WhatsApp.'}</span>
               </label>
               <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2BB80] bg-[#FFF8E6] p-3 font-bold text-[#4A0B13]">
                 <input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#EE6600]" checked={form.declaration_accepted} onChange={(e) => setForm({ ...form, declaration_accepted: e.target.checked })} />
-                <span>मैं घोषणा करता/करती हूँ कि दी गई जानकारी सत्य है और मैं शिव राष्ट्र सेना के संविधान एवं गोपनीयता नीति से सहमत हूँ। *</span>
+                <span>{isHi ? 'मैं घोषणा करता/करती हूँ कि दी गई जानकारी सत्य है और मैं शिव राष्ट्र सेना के संविधान एवं गोपनीयता नीति से सहमत हूँ। *' : 'I declare that the information provided is true and I agree to the Constitution and Privacy Policy of Shiv Rashtra Sena. *'}</span>
               </label>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
               <div className="text-xs text-[#6E4938]">
                 {otpVerified
-                  ? '✓ OTP verified — Ready to submit & generate your instant QR Digital ID!'
-                  : 'Complete Mobile OTP Verification (Step 2) to enable submission.'}
+                  ? (isHi ? '✓ OTP सत्यापित — आवेदन जमा करने और डिजिटल आईडी बनाने के लिए तैयार!' : '✓ OTP verified — Ready to submit & generate your instant QR Digital ID!')
+                  : (isHi ? 'आवेदन जमा करने हेतु पहले चरण 2 में मोबाइल OTP सत्यापित करें।' : 'Complete Mobile OTP Verification (Step 2) to enable submission.')}
               </div>
               <button
                 type="submit"
@@ -849,7 +853,7 @@ export default function MembershipPage() {
                 className="btn-primary px-8 py-3.5 text-sm shadow-xl transition hover:scale-[1.02] disabled:hover:scale-100"
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                {submitting ? 'Submitting...' : 'अस्थायी सदस्यता आवेदन जमा करें'}
+                {submitting ? (isHi ? 'जमा हो रहा है...' : 'Submitting...') : (isHi ? 'अस्थायी सदस्यता आवेदन जमा करें' : 'Submit Temporary Membership Application')}
                 {!submitting && <ArrowRight className="h-4 w-4" />}
               </button>
             </div>
@@ -864,7 +868,7 @@ export default function MembershipPage() {
           <div className="p-6 md:p-8">
             <h2 suppressHydrationWarning className="mb-4 flex items-center gap-2 text-2xl font-extrabold text-[#4A0B13]">
               <CheckCircle2 className="h-6 w-6 text-emerald-600" />
-              आपका अस्थायी डिजिटल आईडी कार्ड तैयार है!
+              {isHi ? 'आपका अस्थायी डिजिटल आईडी कार्ड तैयार है!' : 'Your Temporary Digital ID Card is Ready!'}
             </h2>
             <DigitalIdCard card={createdCard} />
           </div>

@@ -10,8 +10,24 @@ import { useApp } from '@/lib/context';
 import Card3D from '@/components/Card3D';
 import HanumanGuardian from '@/components/HanumanGuardian';
 
+const EVENT_TYPE_HI = {
+  MEETING: 'बैठक',
+  SOCIAL_SERVICE: 'समाज सेवा',
+  CONFERENCE: 'सम्मेलन',
+  RALLY: 'रैली',
+  TRAINING: 'प्रशिक्षण',
+};
+
+const NEWS_CAT_HI = {
+  PRESS_RELEASE: 'प्रेस विज्ञप्ति',
+  EVENT_REPORT: 'कार्यक्रम रिपोर्ट',
+  NEWS: 'समाचार',
+  ACTIVITY: 'सामाजिक गतिविधि',
+};
+
 export default function HomePage() {
-  const { lang, siteSettings } = useApp();
+  const { lang, t, siteSettings } = useApp();
+  const isHi = lang === 'hi';
   const [stats, setStats] = useState(null);
   const [events, setEvents] = useState([]);
   const [news, setNews] = useState([]);
@@ -77,36 +93,36 @@ export default function HomePage() {
     {
       href: '/membership',
       icon: Users,
-      tag: 'Phase 1',
-      title: lang === 'hi' ? 'डिजिटल सदस्यता प्रणाली' : 'Digital Membership',
-      desc: lang === 'hi'
+      tag: isHi ? 'चरण 1' : 'Phase 1',
+      title: isHi ? 'डिजिटल सदस्यता प्रणाली' : 'Digital Membership',
+      desc: isHi
         ? 'निःशुल्क OTP अस्थायी आईडी से राष्ट्रीय मुख्यालय स्वीकृत स्थायी QR आईडी व प्रमाण पत्र।'
         : 'Free OTP Temp ID promoted to Head Office approved Final QR ID & Certificate.',
     },
     {
       href: '/admin',
       icon: PhoneCall,
-      tag: 'AI Powered',
-      title: lang === 'hi' ? 'AI वॉइस कॉलिंग' : 'AI Voice Calling',
-      desc: lang === 'hi'
+      tag: isHi ? 'AI सक्षम' : 'AI Powered',
+      title: isHi ? 'AI वॉइस कॉलिंग' : 'AI Voice Calling',
+      desc: isHi
         ? 'TRAI/DLT व DNC सहमति अनुपालन के साथ स्वचालित हिन्दी कार्यक्रम आमंत्रण।'
         : 'Consent & DNC compliant automated Hindi invitations with call status logs.',
     },
     {
       href: '/admin',
       icon: MessageSquare,
-      tag: 'Automated',
-      title: lang === 'hi' ? 'WhatsApp ऑटोमेशन' : 'WhatsApp Automation',
-      desc: lang === 'hi'
+      tag: isHi ? 'स्वचालित' : 'Automated',
+      title: isHi ? 'WhatsApp ऑटोमेशन' : 'WhatsApp Automation',
+      desc: isHi
         ? 'इंटरैक्टिव RSVP बटन द्वारा उपस्थिति पुष्टि एवं रीयल-टाइम डिलीवरी रिपोर्ट।'
         : 'Interactive RSVP buttons synced live to events with opt-out & delivery tracking.',
     },
     {
       href: '/services',
       icon: HeartHandshake,
-      tag: 'Public Seva',
-      title: lang === 'hi' ? 'सामाजिक सेवा एवं सहायता' : 'Social Service Portal',
-      desc: lang === 'hi'
+      tag: isHi ? 'जन सेवा' : 'Public Seva',
+      title: isHi ? 'सामाजिक सेवा एवं सहायता' : 'Social Service Portal',
+      desc: isHi
         ? 'रक्तदान, चिकित्सा, शिक्षा, आपदा राहत एवं जन शिकायतों का पारदर्शी ट्रैकिंग।'
         : 'Blood donation, medical, education, relief & grievance tracking with ref numbers.',
     },
@@ -123,7 +139,7 @@ export default function HomePage() {
           <div className="lg:col-span-6">
             <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#C8A15A] bg-gradient-to-r from-[#FFF6E0] via-[#FCECC6] to-[#F5DC9B] px-4 py-1.5 text-xs font-bold tracking-wide text-[#4A0B13] shadow-sm">
               <ShieldCheck className="h-3.5 w-3.5 text-[#8A5D19]" />
-              {siteSettings.hero_badge || 'ONE ORGANIZATION – ONE DIGITAL PLATFORM'}
+              {isHi ? t.tagline : (siteSettings.hero_badge || t.tagline)}
             </span>
 
             <h1 suppressHydrationWarning className="font-extrabold leading-tight">
@@ -203,12 +219,16 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="depth-stat mt-6 flex items-center gap-3.5 border-t border-[#E2BB80]/55 pt-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#D4AF6A] bg-gradient-to-br from-[#7E1E2A] to-[#3A070E] text-sm font-extrabold text-[#F5D696] shadow-md">
+                <div className="notranslate flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#D4AF6A] bg-gradient-to-br from-[#7E1E2A] to-[#3A070E] text-sm font-extrabold text-[#F5D696] shadow-md" translate="no">
                   DJ
                 </div>
                 <div>
-                  <div className="text-sm font-extrabold text-[#4A0B13]">धर्मेंद्र जायसवाल (Dharmendra Jaiswal)</div>
-                  <div className="text-xs font-medium text-[#7E4D37]">राष्ट्रीय अध्यक्ष • शिव राष्ट्र सेना</div>
+                  <div className="text-sm font-extrabold text-[#4A0B13]">
+                    {isHi ? 'धर्मेंद्र जायसवाल' : 'Dharmendra Jaiswal'}
+                  </div>
+                  <div className="text-xs font-medium text-[#7E4D37]">
+                    {isHi ? 'राष्ट्रीय अध्यक्ष • शिव राष्ट्र सेना' : 'National President • Shiv Rashtra Sena'}
+                  </div>
                 </div>
               </div>
             </Card3D>
@@ -228,7 +248,7 @@ export default function HomePage() {
                 <h3 suppressHydrationWarning className="depth-stat mt-3.5 text-sm font-extrabold text-[#4A0B13]">{p.title}</h3>
                 <p className="depth-text mt-1.5 text-xs leading-relaxed text-[#5E3A30]">{p.desc}</p>
                 <div className="depth-text mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-[#C24B00] transition group-hover:translate-x-0.5">
-                  Explore <ArrowRight className="h-3 w-3" />
+                  {isHi ? 'विवरण देखें' : 'Explore'} <ArrowRight className="h-3 w-3" />
                 </div>
               </Card3D>
             ))}
@@ -260,27 +280,27 @@ export default function HomePage() {
                   )}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#31050A]/80 via-[#31050A]/15 to-transparent" />
                   <span className="absolute left-3 top-3 rounded-full border border-[#E2BB80]/80 bg-[#3A070E]/85 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F5D696] backdrop-blur-sm">
-                    {ev.event_type.replace('_', ' ')}
+                    {isHi ? (EVENT_TYPE_HI[ev.event_type] || ev.event_type.replace('_', ' ')) : ev.event_type.replace('_', ' ')}
                   </span>
                   <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-semibold text-white">
                     <span className="rounded-full bg-gradient-to-r from-[#FF7E14] to-[#DE5500] px-2.5 py-0.5 shadow">
                       {ev.event_date}
                     </span>
                     <span className="rounded-full border border-white/30 bg-black/35 px-2.5 py-0.5 backdrop-blur-sm">
-                      {ev.district_hi || ev.state_hi}
+                      {isHi ? (ev.district_hi || ev.state_hi) : (ev.district_en || ev.state_en || ev.district_hi || ev.state_hi)}
                     </span>
                   </div>
                 </div>
                 <div className="p-5">
-                  <h3 suppressHydrationWarning className="text-base font-extrabold leading-snug text-[#4A0B13]">{lang === 'hi' ? ev.title_hi : ev.title_en}</h3>
+                  <h3 suppressHydrationWarning className="text-base font-extrabold leading-snug text-[#4A0B13]">{isHi ? ev.title_hi : ev.title_en}</h3>
                   <p className="mt-1.5 flex items-center gap-1 text-xs text-[#6E4938]">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C24B00]" />
                     <span className="truncate">{ev.venue_name}</span>
                   </p>
                   <div className="mt-4 flex items-center justify-between border-t border-[#E2BB80]/45 pt-3 text-xs text-[#6E4938]">
-                    <span>Invited: <strong className="text-[#4A0B13]">{ev.total_invited}</strong> • RSVP: <strong className="text-[#C24B00]">{ev.rsvp_attending}</strong></span>
+                    <span>{isHi ? 'आमंत्रित:' : 'Invited:'} <strong className="text-[#4A0B13]">{ev.total_invited}</strong> • {isHi ? 'पुष्टि:' : 'RSVP:'} <strong className="text-[#C24B00]">{ev.rsvp_attending}</strong></span>
                     <span className="inline-flex items-center gap-1 font-bold text-[#C24B00] transition group-hover:translate-x-0.5">
-                      Details <ArrowRight className="h-3.5 w-3.5" />
+                      {isHi ? 'विवरण' : 'Details'} <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </div>
@@ -297,13 +317,15 @@ export default function HomePage() {
             <h2 suppressHydrationWarning className="flex items-center gap-2 text-xl font-extrabold text-[#4A0B13]">
               <Newspaper className="h-5 w-5 text-[#C24B00]" /> {lang === 'hi' ? 'नवीनतम समाचार एवं प्रेस विज्ञप्ति' : 'Latest News & Press'}
             </h2>
-            <Link href="/news" className="text-xs font-bold text-[#C24B00] hover:underline">View All</Link>
+            <Link href="/news" className="text-xs font-bold text-[#C24B00] hover:underline">{isHi ? 'सभी देखें' : 'View All'}</Link>
           </div>
           <div className="space-y-4">
             {news.map((a) => (
               <Card3D key={a.id} href={`/news/${encodeURIComponent(a.slug || a.id)}`} ornate={false} maxTilt={5} className="group p-4">
-                <span className="badge mb-2 border border-[#E2BB80] bg-[#FEF4DC] text-[#4A0B13]">{a.category}</span>
-                <h3 suppressHydrationWarning className="text-sm font-bold text-[#4A0B13] transition group-hover:text-[#C24B00]">{lang === 'hi' ? a.title_hi : a.title_en}</h3>
+                <span className="badge mb-2 border border-[#E2BB80] bg-[#FEF4DC] text-[#4A0B13]">
+                  {isHi ? (NEWS_CAT_HI[a.category] || a.category.replace('_', ' ')) : a.category.replace('_', ' ')}
+                </span>
+                <h3 suppressHydrationWarning className="text-sm font-bold text-[#4A0B13] transition group-hover:text-[#C24B00]">{isHi ? a.title_hi : a.title_en}</h3>
                 <p className="mt-1 text-xs text-[#5E3A30]">{a.summary}</p>
               </Card3D>
             ))}
@@ -313,9 +335,9 @@ export default function HomePage() {
         <div className="lg:col-span-6">
           <div className="mb-5 flex items-center justify-between">
             <h2 suppressHydrationWarning className="flex items-center gap-2 text-xl font-extrabold text-[#4A0B13]">
-              <ImageIcon className="h-5 w-5 text-[#C24B00]" /> {lang === 'hi' ? 'केंद्रीय मीडिया गैलरी' : 'Central Media Gallery'}
+              <ImageIcon className="h-5 w-5 text-[#C24B00]" /> {isHi ? 'केंद्रीय मीडिया गैलरी' : 'Central Media Gallery'}
             </h2>
-            <Link href="/gallery" className="text-xs font-bold text-[#C24B00] hover:underline">View All</Link>
+            <Link href="/gallery" className="text-xs font-bold text-[#C24B00] hover:underline">{isHi ? 'सभी देखें' : 'View All'}</Link>
           </div>
           <div className="grid grid-cols-2 gap-3.5">
             {media.map((m) => (
@@ -324,12 +346,12 @@ export default function HomePage() {
                   <img src={m.file_url} alt={m.title} className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105" />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#31050A]/65 via-transparent to-transparent" />
                   <span className="absolute bottom-2 left-2 rounded-full border border-white/30 bg-black/40 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                    {m.district_hi}
+                    {isHi ? m.district_hi : (m.district_en || m.district_hi)}
                   </span>
                 </div>
                 <div className="p-2.5">
                   <div className="truncate text-xs font-bold text-[#4A0B13]">{m.title}</div>
-                  <div className="text-[10px] text-[#7E4D37]">Auto-Linked Gallery</div>
+                  <div className="text-[10px] text-[#7E4D37]">{isHi ? 'स्वतः जुड़ी गैलरी' : 'Auto-Linked Gallery'}</div>
                 </div>
               </Card3D>
             ))}

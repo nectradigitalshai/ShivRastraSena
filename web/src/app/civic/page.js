@@ -79,15 +79,19 @@ export default function CivicPortalPage() {
                 </div>
               )}
               <form onSubmit={submitJanSamasya} className="space-y-3 text-xs">
-                <input required placeholder="Citizen Name / नाम" className="srs-input-3d" value={js.citizen_name} onChange={(e) => setJs({ ...js, citizen_name: e.target.value })} />
-                <input required maxLength={10} placeholder="Mobile / मोबाइल" className="srs-input-3d font-mono" value={js.citizen_mobile} onChange={(e) => setJs({ ...js, citizen_mobile: e.target.value.replace(/\D/g, '') })} />
-                <input required placeholder="Ward / Area / क्षेत्र" className="srs-input-3d" value={js.ward_or_area} onChange={(e) => setJs({ ...js, ward_or_area: e.target.value })} />
-                <input required placeholder="Issue Summary / समस्या का सारांश" className="srs-input-3d" value={js.issue_summary} onChange={(e) => setJs({ ...js, issue_summary: e.target.value })} />
+                <input required placeholder={lang === 'hi' ? 'नागरिक का नाम' : 'Citizen Name'} className="srs-input-3d" value={js.citizen_name} onChange={(e) => setJs({ ...js, citizen_name: e.target.value })} />
+                <input required maxLength={10} placeholder={lang === 'hi' ? 'मोबाइल नंबर' : 'Mobile Number'} className="srs-input-3d font-mono" value={js.citizen_mobile} onChange={(e) => setJs({ ...js, citizen_mobile: e.target.value.replace(/\D/g, '') })} />
+                <input required placeholder={lang === 'hi' ? 'वार्ड / क्षेत्र' : 'Ward / Area'} className="srs-input-3d" value={js.ward_or_area} onChange={(e) => setJs({ ...js, ward_or_area: e.target.value })} />
+                <input required placeholder={lang === 'hi' ? 'समस्या का संक्षिप्त सारांश' : 'Issue Summary'} className="srs-input-3d" value={js.issue_summary} onChange={(e) => setJs({ ...js, issue_summary: e.target.value })} />
                 <label className="flex items-start gap-2 rounded-lg border border-[#E2BB80] bg-[#FFF8E6] p-2.5 text-[11px] font-medium text-[#4A0B13]">
                   <input type="checkbox" required className="mt-0.5 accent-[#EE6600]" checked={js.consent_for_followup} onChange={(e) => setJs({ ...js, consent_for_followup: e.target.checked })} />
-                  I consent to follow-up solely for resolving this civic issue.
+                  {lang === 'hi'
+                    ? 'मैं केवल इस जन समस्या के समाधान हेतु संपर्क किए जाने की सहमति देता/देती हूँ।'
+                    : 'I consent to follow-up solely for resolving this civic issue.'}
                 </label>
-                <button type="submit" className="btn-primary w-full py-2.5 text-xs">Submit Civic Issue</button>
+                <button type="submit" className="btn-primary w-full py-2.5 text-xs">
+                  {lang === 'hi' ? 'जन समस्या दर्ज करें' : 'Submit Civic Issue'}
+                </button>
               </form>
             </div>
           </div>

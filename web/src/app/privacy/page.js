@@ -36,18 +36,18 @@ export default function PrivacyPage() {
       <div className="srs-3d-subcard p-6 md:p-8">
         <h2 suppressHydrationWarning className="flex items-center gap-2 text-xl font-extrabold text-[#4A0B13]">
           <ShieldCheck className="h-5 w-5 text-[#C24B00]" />
-          {privacy?.title_hi || 'गोपनीयता नीति / Privacy Policy'}
+          {lang === 'hi' ? (privacy?.title_hi || 'गोपनीयता एवं डेटा संरक्षण नीति') : (privacy?.title_en || 'Privacy & Data Protection Policy')}
         </h2>
-        <p className="mt-3 text-sm leading-7 text-[#4F322B]">{privacy?.content_hi}</p>
-        <p className="mt-2 text-xs leading-relaxed text-[#7E4D37]">{privacy?.content_en}</p>
+        <p className="mt-3 text-sm leading-7 text-[#4F322B]">{lang === 'hi' ? privacy?.content_hi : privacy?.content_en}</p>
+        <p className="mt-2 text-xs leading-relaxed text-[#7E4D37]">{lang === 'hi' ? privacy?.content_en : privacy?.content_hi}</p>
       </div>
       <div className="srs-3d-subcard p-6 md:p-8">
         <h2 suppressHydrationWarning className="flex items-center gap-2 text-xl font-extrabold text-[#4A0B13]">
           <FileText className="h-5 w-5 text-[#C24B00]" />
-          {terms?.title_hi || 'नियम एवं शर्तें / Terms & Conditions'}
+          {lang === 'hi' ? (terms?.title_hi || 'नियम एवं शर्तें') : (terms?.title_en || 'Terms & Conditions')}
         </h2>
-        <p className="mt-3 text-sm leading-7 text-[#4F322B]">{terms?.content_hi}</p>
-        <p className="mt-2 text-xs leading-relaxed text-[#7E4D37]">{terms?.content_en}</p>
+        <p className="mt-3 text-sm leading-7 text-[#4F322B]">{lang === 'hi' ? terms?.content_hi : terms?.content_en}</p>
+        <p className="mt-2 text-xs leading-relaxed text-[#7E4D37]">{lang === 'hi' ? terms?.content_en : terms?.content_hi}</p>
       </div>
     </div>
   );
