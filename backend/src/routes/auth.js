@@ -10,12 +10,31 @@ function cleanMobile(m) {
   return String(m || '').replace(/\D/g, '').slice(-10);
 }
 
+const ADMIN_ROLE_SET = new Set([
+  'SUPER_ADMIN', 'NATIONAL_ADMIN', 'STATE_ADMIN', 'DISTRICT_ADMIN',
+  'ASSEMBLY_ADMIN', 'MANDAL_ADMIN', 'WARD_ADMIN', 'MEDIA_INCHARGE', 'CMS_EDITOR',
+]);
+
+function isAdminAccount(userObj) {
+  return Boolean(userObj?.has_cms_access || userObj?.roles?.some((r) => ADMIN_ROLE_SET.has(r)));
+}
+
 // POST /api/v1/auth/otp/send
 router.post('/otp/send', (req, res) => {
   const mobile = cleanMobile(req.body.mobile);
   const purpose = String(req.body.purpose || 'REGISTRATION').toUpperCase();
   if (mobile.length !== 10) {
     return res.status(400).json({ error: 'Valid 10-digit mobile number required / वैध 10 अंकों का मोबाइल नंबर दर्ज करें' });
+  }
+
+  // Strictly block OTP login bypass for Admin/CMS accounts
+  if (purpose === 'LOGIN') {
+    const existing = core.get('SELECT id FROM users WHERE mobile = ? AND is_active = 1', [mobile]);
+    if (existing && isAdminAccount(getUserWithScopes(existing.id))) {
+      return res.status(403).json({
+        error: 'Admin accounts must sign in using Admin ID and Password. / एडमिन खाते केवल ID और पासवर्ड से लॉगिन कर सकते हैं।',
+      });
+    }
   }
 
   const otp = process.env.SMS_OTP_PROVIDER === 'LIVE'
@@ -62,7 +81,7 @@ router.post('/otp/verify', (req, res) => {
 
   core.run(`UPDATE otp_verifications SET verified_at = datetime('now') WHERE id = ?`, [row.id]);
 
-  // If purpose is LOGIN, issue JWT directly
+  // If purpose is LOGIN, issue JWT directly (strictly Members only — Admins require ID + Password)
   if (purpose === 'LOGIN') {
     const user = core.get('SELECT id, full_name FROM users WHERE mobile = ? AND is_active = 1', [mobile]);
     if (!user) {
@@ -71,6 +90,16 @@ router.post('/otp/verify', (req, res) => {
         [mobile, req.socket?.remoteAddress || 'local', req.headers['user-agent'] || '']
       );
       return res.status(404).json({ error: 'Mobile not registered. Please apply for Temporary Membership first.' });
+    }
+    const scopedUser = getUserWithScopes(user.id);
+    if (isAdminAccount(scopedUser)) {
+      core.run(
+        `INSERT INTO login_history (user_id, mobile_attempted, auth_method, status, ip_address, user_agent) VALUES (?, ?, 'OTP', 'BLOCKED_ADMIN_OTP', ?, ?)`,
+        [user.id, mobile, req.socket?.remoteAddress || 'local', req.headers['user-agent'] || '']
+      );
+      return res.status(403).json({
+        error: 'Admin accounts must sign in using Admin ID and Password. / एडमिन खाते केवल ID और पासवर्ड से लॉगिन कर सकते हैं।',
+      });
     }
     const { token, jti, exp } = signToken({ sub: user.id });
     core.run(
@@ -82,7 +111,7 @@ router.post('/otp/verify', (req, res) => {
       `INSERT INTO login_history (user_id, mobile_attempted, auth_method, status, ip_address, user_agent) VALUES (?, ?, 'OTP', 'SUCCESS', ?, ?)`,
       [user.id, mobile, req.socket?.remoteAddress || 'local', req.headers['user-agent'] || '']
     );
-    return res.json({ verified: true, token, user: getUserWithScopes(user.id) });
+    return res.json({ verified: true, token, user: scopedUser });
   }
 
   res.json({ verified: true, mobile, purpose, otpVerificationId: row.id });
@@ -269,6 +298,9 @@ router.post('/register-temp', (req, res) => {
 router.post('/login', (req, res) => {
   const identifier = String(req.body.identifier || req.body.mobile || '').trim();
   const password = String(req.body.password || '');
+  if (!identifier || !password) {
+    return res.status(400).json({ error: 'ID and Password are required. / ID और पासवर्ड दर्ज करना अनिवार्य है।' });
+  }
   const cleanM = cleanMobile(identifier);
 
   const user = core.get(

@@ -59,7 +59,7 @@ const ADMIN_ROLES = [
 function AdminLoginGate({ existingAdmin, onUnlocked }) {
   const { lang, loginSuccess, unlockAdmin } = useApp();
   const isHi = lang === 'hi';
-  const [identifier, setIdentifier] = useState(existingAdmin?.mobile || '');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -68,6 +68,10 @@ function AdminLoginGate({ existingAdmin, onUnlocked }) {
   const handleAdminLogin = async (e) => {
     e.preventDefault();
     setErr('');
+    if (!identifier.trim() || !password) {
+      setErr(isHi ? 'कृपया एडमिन ID और पासवर्ड दोनों दर्ज करें।' : 'Please enter both Admin ID and Password.');
+      return;
+    }
     setLoading(true);
     try {
       const d = await apiFetch('/auth/login', {
@@ -122,12 +126,12 @@ function AdminLoginGate({ existingAdmin, onUnlocked }) {
           </p>
         </div>
 
-        <form onSubmit={handleAdminLogin} className="space-y-4 p-6 md:p-7">
+        <form onSubmit={handleAdminLogin} autoComplete="off" className="space-y-4 p-6 md:p-7">
           {existingAdmin && (
             <div className="rounded-lg border border-[#E2BB80] bg-[#FFF8E6] px-3 py-2 text-[11px] font-medium text-[#6E4938]">
               {isHi
-                ? `सत्र सत्यापन: ${existingAdmin.full_name} के लिए कृपया पासवर्ड पुनः दर्ज करें या दूसरा एडमिन ID भरें।`
-                : `Session verification: Please enter password for ${existingAdmin.full_name} or sign in with another Admin ID.`}
+                ? 'सुरक्षा सत्यापन: एडमिन पैनल खोलने के लिए अपनी एडमिन ID एवं पासवर्ड पुनः दर्ज करें।'
+                : 'Security check: Please enter your Admin ID & Password to unlock the Admin Panel.'}
             </div>
           )}
 
@@ -143,7 +147,7 @@ function AdminLoginGate({ existingAdmin, onUnlocked }) {
             </label>
             <input
               required
-              autoComplete="username"
+              autoComplete="off"
               className="srs-input-3d notranslate"
               translate="no"
               value={identifier}
@@ -160,11 +164,11 @@ function AdminLoginGate({ existingAdmin, onUnlocked }) {
               <input
                 required
                 type={showPass ? 'text' : 'password'}
-                autoComplete="current-password"
+                autoComplete="new-password"
                 className="srs-input-3d pr-10"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder={isHi ? 'अपना पासवर्ड दर्ज करें' : 'Enter your password'}
               />
               <button
                 type="button"
