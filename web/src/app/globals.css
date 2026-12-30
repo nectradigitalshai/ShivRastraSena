@@ -58,6 +58,10 @@ footer .grid > * {
   min-width: 0;
 }
 
+/* Subtle hidden scrollbar for single-line desktop navbar fallback */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
 /* Extra breathing room for Indic matras (above/below vowel signs) when non-English scripts are active */
 html:not([lang="en"]) h1,
 html:not([lang="en"]) h2,

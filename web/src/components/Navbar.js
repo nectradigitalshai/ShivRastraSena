@@ -89,13 +89,13 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop Navigation (>= 1280px) — wraps neatly for ultra-wide scripts (Tamil, Malayalam, Telugu, etc.) */}
-          <nav className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-x-0.5 gap-y-1 px-1 xl:flex">
+          {/* Desktop Navigation (>= 1280px) — ALWAYS crisp single line matching Hindi layout */}
+          <nav className="no-scrollbar hidden min-w-0 flex-1 flex-nowrap items-center justify-center gap-0.5 overflow-x-auto px-1 xl:flex 2xl:gap-1">
             {links.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-medium leading-snug transition 2xl:px-2.5 2xl:py-1.5 2xl:text-xs ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium leading-none transition 2xl:px-2.5 2xl:text-xs ${
                   pathname === l.href
                     ? 'bg-gradient-to-b from-[#FF7E14] to-[#DE5500] font-bold text-white shadow-[0_0_14px_rgba(253,113,2,0.5)]'
                     : 'text-[#F5E7CF] hover:bg-white/10 hover:text-white'
