@@ -104,7 +104,7 @@ export default function ServicesPage() {
       {tab === 'social' && (
         <div className="srs-3d-form-shell overflow-visible">
           <div className="srs-3d-form-crown" />
-          <form onSubmit={submitSvc} className="grid gap-4 p-6 md:grid-cols-2 md:p-8">
+          <form onSubmit={submitSvc} className="grid gap-4 p-4 sm:p-6 md:grid-cols-2 md:p-8">
             <div>
               <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'श्रेणी' : 'Category'}</label>
               <select className="srs-input-3d" value={svc.category} onChange={(e) => setSvc({ ...svc, category: e.target.value })}>
@@ -166,7 +166,7 @@ export default function ServicesPage() {
       {tab === 'complaint' && (
         <div className="srs-3d-form-shell overflow-visible">
           <div className="srs-3d-form-crown" />
-          <form onSubmit={submitCmp} className="grid gap-4 p-6 md:grid-cols-2 md:p-8">
+          <form onSubmit={submitCmp} className="grid gap-4 p-4 sm:p-6 md:grid-cols-2 md:p-8">
             <div>
               <label className="mb-1 block text-xs font-bold text-[#4A0B13]">{isHi ? 'प्रकार' : 'Type'}</label>
               <select className="srs-input-3d" value={cmp.entry_type} onChange={(e) => setCmp({ ...cmp, entry_type: e.target.value })}>

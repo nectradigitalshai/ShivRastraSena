@@ -104,7 +104,7 @@ export default function NewsPage() {
                 className="group h-full overflow-hidden border border-[#DFC48D]"
               >
                 <div className="flex h-full flex-col">
-                  <div className="relative h-56 w-full shrink-0 overflow-hidden bg-[#31050A]">
+                  <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[#31050A] sm:h-56">
                     {a.cover_image_url ? (
                       <img
                         src={a.cover_image_url}
@@ -132,7 +132,7 @@ export default function NewsPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-1 flex-col p-6">
+                  <div className="flex flex-1 flex-col p-4 sm:p-6">
                     <h2 suppressHydrationWarning className="text-xl font-extrabold leading-snug text-[#4A0B13] transition group-hover:text-[#C24B00]">
                       {lang === 'hi' ? a.title_hi : a.title_en}
                     </h2>

@@ -73,7 +73,7 @@ export default function EventsPage() {
         {events.map((ev) => (
           <Card3D key={ev.id} ornate={false} maxTilt={5} className="group h-full overflow-hidden border border-[#DFC48D]">
             <div className="flex h-full flex-col">
-            <div className="relative h-56 w-full shrink-0 overflow-hidden bg-[#31050A]">
+            <div className="relative h-44 w-full shrink-0 overflow-hidden bg-[#31050A] sm:h-56">
               {ev.poster_url && (
                 <img
                   src={ev.poster_url}
@@ -98,7 +98,7 @@ export default function EventsPage() {
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col p-6">
+            <div className="flex flex-1 flex-col p-4 sm:p-6">
               <h2 suppressHydrationWarning className="text-xl font-extrabold text-[#4A0B13]">
                 {isHi ? ev.title_hi : ev.title_en}
               </h2>
@@ -116,7 +116,7 @@ export default function EventsPage() {
                 )}
               </div>
 
-              <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl border border-[#E2BB80]/55 bg-[#FFF9EB] p-3 text-center text-xs">
+              <div className="mt-5 grid grid-cols-3 gap-1.5 rounded-xl border border-[#E2BB80]/55 bg-[#FFF9EB] p-2.5 text-center text-xs sm:gap-2 sm:p-3">
                 <div><div className="text-base font-extrabold text-[#4A0B13]">{ev.total_invited}</div><div className="text-[10px] font-medium text-[#7E4D37]">{isHi ? 'आमंत्रित' : 'Invited'}</div></div>
                 <div><div className="text-base font-extrabold text-emerald-700">{ev.rsvp_attending}</div><div className="text-[10px] font-medium text-[#7E4D37]">{isHi ? 'RSVP हाँ' : 'RSVP Yes'}</div></div>
                 <div><div className="text-base font-extrabold text-[#C24B00]">{ev.actual_attendance}</div><div className="text-[10px] font-medium text-[#7E4D37]">{isHi ? 'QR उपस्थिति' : 'QR Attended'}</div></div>

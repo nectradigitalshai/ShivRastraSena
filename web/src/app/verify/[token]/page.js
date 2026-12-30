@@ -55,13 +55,13 @@ export default function VerifyQrPage() {
               </div>
 
               <dl className="divide-y divide-[#E2BB80]/40 text-sm">
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'दस्तावेज़ प्रकार' : 'Credential Type'}</dt><dd className="font-bold text-[#4A0B13]">{result.kind}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'संदर्भ संख्या' : 'Reference Number'}</dt><dd className="font-mono font-bold text-[#4A0B13]">{result.number}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'धारक का नाम' : 'Holder Name'}</dt><dd className="font-extrabold text-[#4A0B13]">{result.holderName}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'पद / श्रेणी' : 'Designation / Tier'}</dt><dd className="text-right font-bold text-[#C24B00]">{result.designation}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'संगठन इकाई' : 'Organization Unit'}</dt><dd className="text-right font-semibold text-[#4F322B]">{result.orgUnit}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'जारी तिथि' : 'Issued On'}</dt><dd className="text-[#4F322B]">{String(result.issuedAt || '').slice(0, 10)}</dd></div>
-                <div className="flex justify-between py-2.5"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'वैधता तिथि' : 'Valid Until'}</dt><dd className="text-[#4F322B]">{result.validUntil || (lang === 'hi' ? 'सक्रिय' : 'Active')}</dd></div>
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'दस्तावेज़ प्रकार' : 'Credential Type'}</dt><dd className="font-bold text-[#4A0B13] sm:text-right">{result.kind}</dd></div>
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'संदर्भ संख्या' : 'Reference Number'}</dt><dd className="break-all font-mono font-bold text-[#4A0B13] sm:text-right">{result.number}</dd></div>
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'धारक का नाम' : 'Holder Name'}</dt><dd className="font-extrabold text-[#4A0B13] sm:text-right">{result.holderName}</dd></div>
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'पद / श्रेणी' : 'Designation / Tier'}</dt><dd className="font-bold text-[#C24B00] sm:text-right">{result.designation}</dd></div>
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'संगठन इकाई' : 'Organization Unit'}</dt><dd className="font-semibold text-[#4F322B] sm:text-right">{result.orgUnit}</dd></div>
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'जारी तिथि' : 'Issued On'}</dt><dd className="text-[#4F322B] sm:text-right">{String(result.issuedAt || '').slice(0, 10)}</dd></div>
+                <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><dt className="text-[#7E4D37]">{lang === 'hi' ? 'वैधता तिथि' : 'Valid Until'}</dt><dd className="text-[#4F322B] sm:text-right">{result.validUntil || (lang === 'hi' ? 'सक्रिय' : 'Active')}</dd></div>
               </dl>
             </div>
           )}

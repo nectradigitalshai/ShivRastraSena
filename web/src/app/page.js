@@ -135,7 +135,7 @@ export default function HomePage() {
         <HanumanGuardian side="left" />
         <HanumanGuardian side="right" />
 
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:gap-10 lg:grid-cols-12 lg:px-28 lg:py-20 xl:px-36">
+        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 sm:gap-10 sm:py-14 lg:grid-cols-12 lg:px-28 lg:py-20 xl:px-36">
           <div className="min-w-0 lg:col-span-6">
             <span className="mb-5 inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-[#C8A15A] bg-gradient-to-r from-[#FFF6E0] via-[#FCECC6] to-[#F5DC9B] px-3.5 py-1.5 text-[11px] font-bold tracking-wide text-[#4A0B13] shadow-sm sm:px-4 sm:text-xs">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#8A5D19]" />
@@ -347,7 +347,7 @@ export default function HomePage() {
             </h2>
             <Link href="/gallery" className="text-xs font-bold text-[#C24B00] hover:underline">{isHi ? 'सभी देखें' : 'View All'}</Link>
           </div>
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 gap-3.5 min-[380px]:grid-cols-2">
             {media.map((m) => (
               <Card3D key={m.id} href="/gallery" ornate={false} maxTilt={8} className="group overflow-hidden border border-[#DFC48D]">
                 <div className="relative h-36 w-full overflow-hidden bg-[#31050A]">

@@ -45,8 +45,8 @@ export default function DigitalIdCard({ card }) {
           </span>
         </div>
 
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1.5 text-xs">
+        <div className="flex flex-col-reverse items-center gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 w-full space-y-1.5 break-words text-xs sm:w-auto">
             <div className={`text-lg font-extrabold leading-tight ${isTemp ? 'text-navy-900' : 'text-white'}`}>
               {card.holder_name}
             </div>

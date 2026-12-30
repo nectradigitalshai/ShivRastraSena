@@ -88,8 +88,31 @@ body::before {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23C8A15A' stroke-width='1.2' opacity='0.26'%3E%3Ccircle cx='320' cy='0' r='90'/%3E%3Ccircle cx='320' cy='0' r='125' stroke-dasharray='6 6'/%3E%3Ccircle cx='320' cy='0' r='160'/%3E%3Ccircle cx='320' cy='0' r='200' stroke-dasharray='3 8'/%3E%3Cpath d='M320 60 Q292 45 275 28 Q260 0 260 0M320 105 Q275 92 248 68 Q225 40 215 0M320 148 Q256 135 218 98 Q185 60 172 0'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: no-repeat, no-repeat, no-repeat;
   background-position: center 44%, left top, right top;
-  background-size: min(470px, 62vw) auto, 280px 280px, 280px 280px;
+  background-size: min(440px, 72vw) auto, clamp(130px, 28vw, 280px) auto, clamp(130px, 28vw, 280px) auto;
   opacity: 0.2;
+}
+
+/* Mobile & Tablet: prevent iOS Safari fixed-background zoom & input auto-zoom */
+@media (max-width: 768px) {
+  html,
+  body {
+    background-attachment: scroll;
+  }
+}
+
+@media (max-width: 639px) {
+  input,
+  textarea,
+  select,
+  .input,
+  .srs-input-3d {
+    font-size: 16px !important;
+  }
+}
+
+/* Smooth horizontal touch scrolling for all data tables on phones/tablets */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
 }
 
 body > * {

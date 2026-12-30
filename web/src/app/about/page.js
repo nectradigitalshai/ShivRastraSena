@@ -142,7 +142,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-10">
       {/* 1. Royal About Hero Banner */}
-      <section className="card-ornate overflow-hidden p-7 md:p-10">
+      <section className="card-ornate overflow-hidden p-5 sm:p-7 md:p-10">
         <div className="grid items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -176,7 +176,7 @@ export default function AboutPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5 lg:col-span-4">
+          <div className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-3.5 lg:col-span-4">
             {[
               { label: lang === 'hi' ? 'स्थायी सदस्य' : 'Final Members', val: stats?.membership?.totalFinalMembers ?? '—' },
               { label: lang === 'hi' ? 'सक्रिय पदाधिकारी' : 'Office Bearers', val: stats?.organization?.totalOfficeBearers ?? '—' },
@@ -360,7 +360,7 @@ export default function AboutPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-4 lg:grid-cols-7">
           {HIERARCHY_TIERS.map((tier, idx) => (
             <div key={tier.en} className="relative flex flex-col items-center rounded-xl border border-[#DFC48D] bg-gradient-to-b from-[#FFFDF8] to-[#FEF4DC] p-3.5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#EE6600]">
               <span className="absolute right-2 top-1.5 text-[10px] font-bold text-[#B0863B]">0{idx + 1}</span>

@@ -26,7 +26,7 @@ export default function CivicPortalPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
-      <section className="card-ornate p-6 md:p-8">
+      <section className="card-ornate p-4 sm:p-6 md:p-8">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-1 text-[11px] font-bold text-emerald-800">
           <ShieldCheck className="h-4 w-4" /> Physically Isolated Database: srs_civic.db (Zero link to Organization Member Database)
         </div>

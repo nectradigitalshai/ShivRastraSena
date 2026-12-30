@@ -23,7 +23,7 @@ export function DashboardModule({ notify }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {kpis.map(([label, val, cls]) => (
           <div key={label} className={`rounded-xl border p-4 ${cls}`}>
             <div className="text-xs font-medium opacity-80">{label}</div>
@@ -56,7 +56,7 @@ export function DashboardModule({ notify }) {
 
         <div className="card p-5 space-y-4">
           <h3 suppressHydrationWarning className="text-sm font-bold text-navy-900">System Snapshot & Exports</h3>
-          <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 text-xs">
             <div className="rounded-lg bg-slate-50 p-3">RSVP Confirmed: <strong>{stats.events.confirmedRsvp}</strong></div>
             <div className="rounded-lg bg-slate-50 p-3">QR Attended: <strong>{stats.events.actualAttendance}</strong></div>
             <div className="rounded-lg bg-slate-50 p-3">Media Photos: <strong>{stats.media.totalPhotos}</strong></div>

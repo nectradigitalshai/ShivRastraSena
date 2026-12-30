@@ -221,14 +221,14 @@ export default function NewsDetailPage() {
         {/* Full-Width Magazine Hero Feature Banner */}
         <section className="card-ornate overflow-hidden">
           {article.cover_image_url && (
-            <div className="relative h-[280px] w-full overflow-hidden bg-[#31050A] sm:h-[360px] md:h-[430px]">
+            <div className="relative h-[230px] w-full overflow-hidden bg-[#31050A] sm:h-[340px] md:h-[430px]">
               <img
                 src={article.cover_image_url}
                 alt={article.title_en}
                 className="h-full w-full object-cover object-center"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2B0408] via-[#2B0408]/45 to-transparent" />
-              <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10">
+              <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 md:p-10">
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-full border border-[#F5D696]/70 bg-[#4A0B13]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#F5D696] backdrop-blur-sm">
                     {categoryLabel}
@@ -278,7 +278,7 @@ export default function NewsDetailPage() {
         {/* Main Editorial Content + Sticky Right Rail */}
         <div className="grid gap-8 lg:grid-cols-12">
           <article className="space-y-6 lg:col-span-8">
-            <div className="card space-y-6 border border-[#DFC48D] p-6 md:p-10">
+            <div className="card space-y-6 border border-[#DFC48D] p-4 sm:p-6 md:p-10">
               {/* Executive Summary Lead */}
               {article.summary && (
                 <div className="rounded-xl border border-[#E2BB80] border-l-4 border-l-[#EE6600] bg-gradient-to-r from-[#FFF6E0] to-[#FFFDF8] p-5">
@@ -397,7 +397,7 @@ export default function NewsDetailPage() {
 
           {/* Right Sticky Context Sidebar */}
           <aside className="space-y-5 lg:col-span-4">
-            <div className="sticky top-28 space-y-5">
+            <div className="space-y-5 lg:sticky lg:top-28">
               {/* Report Overview */}
               <div className="card space-y-3 border border-[#DFC48D] p-5">
                 <h2 suppressHydrationWarning className="flex items-center gap-2 border-b border-[#E2BB80]/50 pb-2.5 text-sm font-extrabold text-[#4A0B13]">

@@ -98,7 +98,7 @@ export function VacanciesModule({ notify }) {
   if (!data) return <div className="text-xs text-slate-500">Loading vacancy matrix...</div>;
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
         {[
           ['Approved', data.totals.totalApprovedPositions, 'bg-slate-50'],
           ['Occupied', data.totals.occupiedPositions, 'bg-emerald-50 text-emerald-900'],
@@ -531,7 +531,7 @@ export function RsvpAttendanceModule({ mode, notify }) {
 
       {detail && mode === 'rsvp' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5 text-center text-xs">
+          <div className="grid grid-cols-2 gap-3 text-center text-xs sm:grid-cols-3 md:grid-cols-5">
             <div className="card p-3"><div className="text-slate-500">Invited</div><div className="text-xl font-bold">{detail.summary.totalInvited}</div></div>
             <div className="card p-3 bg-emerald-50"><div className="text-emerald-700">Confirmed</div><div className="text-xl font-bold text-emerald-800">{detail.summary.confirmed}</div></div>
             <div className="card p-3 bg-rose-50"><div className="text-rose-700">Not Attending</div><div className="text-xl font-bold text-rose-800">{detail.summary.notAttending}</div></div>

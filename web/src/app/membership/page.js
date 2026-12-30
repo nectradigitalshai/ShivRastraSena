@@ -326,7 +326,7 @@ export default function MembershipPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 lg:col-span-4">
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3 sm:gap-2.5 lg:col-span-4">
             {[
               { icon: MapPin, val: '36', lbl: lang === 'hi' ? 'राज्य/UT' : 'States/UTs' },
               { icon: QrCode, val: '784', lbl: lang === 'hi' ? 'जिले' : 'Districts' },
@@ -385,9 +385,9 @@ export default function MembershipPage() {
         <div className="srs-3d-form-shell overflow-visible">
           <div className="srs-3d-form-crown" />
 
-          <form onSubmit={submitForm} className="space-y-7 p-6 md:p-9">
+          <form onSubmit={submitForm} className="space-y-6 p-4 sm:space-y-7 sm:p-6 md:p-9">
             {/* Live 4-Step Animated Progress Stepper */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 sm:gap-3 md:grid-cols-4">
               {steps.map((s) => (
                 <div
                   key={s.num}
@@ -415,7 +415,7 @@ export default function MembershipPage() {
             </div>
 
             {/* SECTION 1: Personal Details (z-30 so Gender searchable dropdown floats cleanly) */}
-            <div className="srs-3d-subcard relative z-30 space-y-4 p-5 md:p-6">
+            <div className="srs-3d-subcard relative z-30 space-y-4 p-4 sm:p-5 md:p-6">
               <div className="flex items-center gap-2.5 border-b border-[#E2BB80]/50 pb-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF8B2E] to-[#C94800] text-white shadow-md">
                   <User className="h-4 w-4" />
@@ -500,7 +500,7 @@ export default function MembershipPage() {
               </div>
               {otpSent && !otpVerified && (
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <input placeholder={isHi ? '6 अंकों का OTP दर्ज करें' : 'Enter 6-digit OTP'} maxLength={6} className="srs-input-3d max-w-[180px] font-mono tracking-widest" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} />
+                  <input placeholder={isHi ? '6 अंकों का OTP दर्ज करें' : 'Enter 6-digit OTP'} maxLength={6} className="srs-input-3d w-full sm:max-w-[200px] font-mono tracking-widest" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} />
                   <button type="button" onClick={verifyOtp} className="btn-navy !py-2.5 px-5 text-xs">{isHi ? 'OTP सत्यापित करें' : 'Verify OTP'}</button>
                   {devOtpHint && (
                     <span className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">
@@ -674,7 +674,7 @@ export default function MembershipPage() {
                 <label className="mb-2.5 block text-xs font-extrabold text-[#4A0B13]">
                   {isHi ? '5. क्षेत्र का प्रकार चुनें (ग्रामीण या शहरी) *' : '5. Select Area Type (Rural or Urban) *'}
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => {
