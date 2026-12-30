@@ -56,6 +56,87 @@ const ADMIN_ROLES = [
   'ASSEMBLY_ADMIN', 'MANDAL_ADMIN', 'WARD_ADMIN', 'MEDIA_INCHARGE', 'CMS_EDITOR',
 ];
 
+// Strict Role-to-Module RBAC Matrix:
+// SUPER_ADMIN gets ALL 32 panels. Every other role sees ONLY its own assigned panel/modules.
+const ROLE_MODULES = {
+  SUPER_ADMIN: MODULES.map(([k]) => k),
+  NATIONAL_ADMIN: [
+    'dashboard', 'members', 'temp', 'final',
+    'states', 'districts', 'assemblies', 'mandals', 'wards',
+    'appointments', 'vacancies', 'cards',
+    'events', 'aicall', 'whatsapp', 'rsvp', 'attendance',
+    'media', 'groups', 'social', 'complaints', 'news', 'notices',
+    'reports', 'audit', 'election',
+  ],
+  STATE_ADMIN: [
+    'dashboard', 'members', 'temp', 'final',
+    'districts', 'assemblies', 'mandals', 'wards',
+    'appointments', 'vacancies', 'cards',
+    'events', 'aicall', 'whatsapp', 'rsvp', 'attendance',
+    'media', 'groups', 'social', 'complaints', 'news', 'notices',
+    'reports',
+  ],
+  DISTRICT_ADMIN: [
+    'dashboard', 'members', 'temp', 'final',
+    'assemblies', 'mandals', 'wards',
+    'appointments', 'vacancies', 'cards',
+    'events', 'aicall', 'whatsapp', 'rsvp', 'attendance',
+    'media', 'groups', 'social', 'complaints', 'notices',
+    'reports',
+  ],
+  ASSEMBLY_ADMIN: [
+    'dashboard', 'members', 'temp', 'final',
+    'mandals', 'wards',
+    'events', 'rsvp', 'attendance', 'notices',
+  ],
+  MANDAL_ADMIN: [
+    'dashboard', 'members', 'temp', 'final', 'wards', 'notices',
+  ],
+  WARD_ADMIN: [
+    'dashboard', 'members', 'temp', 'final',
+  ],
+  MEDIA_INCHARGE: [
+    'media', 'news',
+  ],
+  CMS_EDITOR: [
+    'cms',
+  ],
+};
+
+const ROLE_PANEL_LABEL = {
+  SUPER_ADMIN: 'Super Admin Panel (All Access)',
+  NATIONAL_ADMIN: 'National Admin Panel',
+  STATE_ADMIN: 'State Admin Panel',
+  DISTRICT_ADMIN: 'District Admin Panel',
+  ASSEMBLY_ADMIN: 'Assembly Admin Panel',
+  MANDAL_ADMIN: 'Mandal Admin Panel',
+  WARD_ADMIN: 'Ward Admin Panel',
+  MEDIA_INCHARGE: 'Media Incharge Panel',
+  CMS_EDITOR: 'Website CMS Editor Panel',
+};
+
+function getVisibleModulesForUser(user) {
+  if (!user) return [];
+  const roles = user.roles || [];
+  if (roles.includes('SUPER_ADMIN')) return MODULES;
+
+  const allowed = new Set();
+  for (const r of roles) {
+    const list = ROLE_MODULES[r];
+    if (list) list.forEach((k) => allowed.add(k));
+  }
+  if (user.has_cms_access) allowed.add('cms');
+  return MODULES.filter(([k]) => allowed.has(k));
+}
+
+function getDefaultModuleForUser(user) {
+  const list = getVisibleModulesForUser(user);
+  if (list.length === 0) return 'dashboard';
+  if (user?.roles?.includes('SUPER_ADMIN')) return 'dashboard';
+  if (list.some(([k]) => k === 'dashboard')) return 'dashboard';
+  return list[0][0];
+}
+
 function AdminLoginGate({ existingAdmin, onUnlocked }) {
   const { lang, loginSuccess, unlockAdmin } = useApp();
   const isHi = lang === 'hi';
@@ -92,7 +173,7 @@ function AdminLoginGate({ existingAdmin, onUnlocked }) {
       loginSuccess(d.token, d.user);
       unlockAdmin();
       setPassword('');
-      onUnlocked?.();
+      onUnlocked?.(d.user);
     } catch (e2) {
       setErr(
         e2.message || (isHi ? 'गलत एडमिन ID या पासवर्ड।' : 'Invalid Admin ID or Password.')
@@ -222,31 +303,32 @@ export default function AdminPage() {
     return (
       <AdminLoginGate
         existingAdmin={user && isAdmin ? user : null}
-        onUnlocked={() => setActive('dashboard')}
+        onUnlocked={(u) => setActive(getDefaultModuleForUser(u))}
       />
     );
   }
 
-  const isCmsOnlyEditor =
-    user.roles?.includes('CMS_EDITOR') &&
-    !user.roles?.some((r) => ['SUPER_ADMIN', 'NATIONAL_ADMIN', 'STATE_ADMIN', 'DISTRICT_ADMIN', 'ASSEMBLY_ADMIN', 'MANDAL_ADMIN', 'WARD_ADMIN', 'MEDIA_INCHARGE'].includes(r));
-  const visibleModules = isCmsOnlyEditor
-    ? MODULES.filter(([k]) => k === 'cms')
-    : MODULES.filter(([k]) => k !== 'cms' || user.roles?.includes('SUPER_ADMIN') || user.has_cms_access);
-  const currentKey = isCmsOnlyEditor ? 'cms' : active;
+  const isSuperAdmin = Boolean(user.roles?.includes('SUPER_ADMIN'));
+  const visibleModules = getVisibleModulesForUser(user);
+  const visibleKeys = new Set(visibleModules.map(([k]) => k));
+  const currentKey = visibleKeys.has(active) ? active : (visibleModules[0]?.[0] || '');
   const canHoApprove = user.roles.some((r) => ['SUPER_ADMIN', 'NATIONAL_ADMIN'].includes(r));
-  const currentTitle = MODULES.find((m) => m[0] === currentKey)?.[1] || 'Dashboard';
+  const currentTitle = MODULES.find((m) => m[0] === currentKey)?.[1] || 'Panel';
+  const panelLabel = ROLE_PANEL_LABEL[user.primary_role] || 'Admin Panel';
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 lg:flex-row">
-      {/* Left 30-Module Sidebar */}
+      {/* Left Role-Scoped Sidebar */}
       <aside className="w-full shrink-0 lg:w-64">
         <div className="card overflow-hidden">
           <div className="bg-navy-900 p-4 text-white">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-amber-300">{user.primary_role}</div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">{user.primary_role}</div>
                 <div className="truncate text-sm font-bold">{user.full_name}</div>
+                <div className="mt-1 inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-100">
+                  {isSuperAdmin ? `All ${visibleModules.length} Panels` : `${visibleModules.length} Assigned ${visibleModules.length === 1 ? 'Module' : 'Modules'}`}
+                </div>
               </div>
               <button
                 type="button"
@@ -284,9 +366,11 @@ export default function AdminPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 suppressHydrationWarning className="text-2xl font-extrabold text-navy-900">{currentTitle}</h1>
-            <p className="text-xs text-slate-700">Central Admin Panel • Shiv Rashtra Sena v2.0 • Scope: {user.scope_path}</p>
+            <p className="text-xs text-slate-700">{panelLabel} • Shiv Rashtra Sena v2.0 • Scope: {user.scope_path}</p>
           </div>
-          <Link href="/civic" className="btn-outline !py-1.5 text-xs">Open Isolated Civic Portal →</Link>
+          {isSuperAdmin && (
+            <Link href="/civic" className="btn-outline !py-1.5 text-xs">Open Isolated Civic Portal →</Link>
+          )}
         </div>
 
         {toast && (
@@ -297,34 +381,34 @@ export default function AdminPage() {
 
         {currentKey === 'cms' && <CmsPanelModule notify={notify} />}
         {currentKey === 'dashboard' && <DashboardModule notify={notify} />}
-        {(active === 'members' || active === 'final') && <FinalMembershipModule notify={notify} />}
-        {active === 'temp' && <TempMembershipModule notify={notify} canHoApprove={canHoApprove} />}
-        {active === 'states' && <OrgHierarchyModule levelCode="STATE" notify={notify} />}
-        {active === 'districts' && <OrgHierarchyModule levelCode="DISTRICT" notify={notify} />}
-        {active === 'assemblies' && <OrgHierarchyModule levelCode="ASSEMBLY" notify={notify} />}
-        {active === 'mandals' && <OrgHierarchyModule levelCode="MANDAL" notify={notify} />}
-        {active === 'wards' && <OrgHierarchyModule levelCode="WARD" notify={notify} />}
-        {active === 'appointments' && <AppointmentsModule notify={notify} />}
-        {active === 'vacancies' && <VacanciesModule notify={notify} />}
-        {active === 'cards' && <SimpleListAdminModule kind="cards" notify={notify} />}
-        {active === 'events' && <EventsModule notify={notify} />}
-        {active === 'aicall' && <AiCallingModule notify={notify} />}
-        {active === 'whatsapp' && <WhatsAppModule notify={notify} />}
-        {active === 'rsvp' && <RsvpAttendanceModule mode="rsvp" notify={notify} />}
-        {active === 'attendance' && <RsvpAttendanceModule mode="attendance" notify={notify} />}
-        {active === 'media' && <MediaGalleryAdminModule notify={notify} />}
-        {active === 'groups' && <SimpleListAdminModule kind="groups" notify={notify} />}
-        {active === 'social' && <SimpleListAdminModule kind="social" notify={notify} />}
-        {active === 'complaints' && <SimpleListAdminModule kind="complaints" notify={notify} />}
-        {active === 'news' && <SimpleListAdminModule kind="news" notify={notify} />}
-        {active === 'notices' && <SimpleListAdminModule kind="notices" notify={notify} />}
-        {active === 'reports' && <SimpleListAdminModule kind="reports" notify={notify} />}
-        {active === 'users' && <SimpleListAdminModule kind="users" notify={notify} />}
-        {(active === 'websettings' || active === 'appsettings') && <SimpleListAdminModule kind="settings" notify={notify} />}
-        {active === 'integrations' && <SimpleListAdminModule kind="integrations" notify={notify} />}
-        {active === 'audit' && <SimpleListAdminModule kind="audit" notify={notify} />}
-        {active === 'security' && <SimpleListAdminModule kind="security" notify={notify} />}
-        {active === 'election' && <ElectionComplianceModule notify={notify} />}
+        {(currentKey === 'members' || currentKey === 'final') && <FinalMembershipModule notify={notify} />}
+        {currentKey === 'temp' && <TempMembershipModule notify={notify} canHoApprove={canHoApprove} />}
+        {currentKey === 'states' && <OrgHierarchyModule levelCode="STATE" notify={notify} />}
+        {currentKey === 'districts' && <OrgHierarchyModule levelCode="DISTRICT" notify={notify} />}
+        {currentKey === 'assemblies' && <OrgHierarchyModule levelCode="ASSEMBLY" notify={notify} />}
+        {currentKey === 'mandals' && <OrgHierarchyModule levelCode="MANDAL" notify={notify} />}
+        {currentKey === 'wards' && <OrgHierarchyModule levelCode="WARD" notify={notify} />}
+        {currentKey === 'appointments' && <AppointmentsModule notify={notify} />}
+        {currentKey === 'vacancies' && <VacanciesModule notify={notify} />}
+        {currentKey === 'cards' && <SimpleListAdminModule kind="cards" notify={notify} />}
+        {currentKey === 'events' && <EventsModule notify={notify} />}
+        {currentKey === 'aicall' && <AiCallingModule notify={notify} />}
+        {currentKey === 'whatsapp' && <WhatsAppModule notify={notify} />}
+        {currentKey === 'rsvp' && <RsvpAttendanceModule mode="rsvp" notify={notify} />}
+        {currentKey === 'attendance' && <RsvpAttendanceModule mode="attendance" notify={notify} />}
+        {currentKey === 'media' && <MediaGalleryAdminModule notify={notify} />}
+        {currentKey === 'groups' && <SimpleListAdminModule kind="groups" notify={notify} />}
+        {currentKey === 'social' && <SimpleListAdminModule kind="social" notify={notify} />}
+        {currentKey === 'complaints' && <SimpleListAdminModule kind="complaints" notify={notify} />}
+        {currentKey === 'news' && <SimpleListAdminModule kind="news" notify={notify} />}
+        {currentKey === 'notices' && <SimpleListAdminModule kind="notices" notify={notify} />}
+        {currentKey === 'reports' && <SimpleListAdminModule kind="reports" notify={notify} />}
+        {currentKey === 'users' && <SimpleListAdminModule kind="users" notify={notify} />}
+        {(currentKey === 'websettings' || currentKey === 'appsettings') && <SimpleListAdminModule kind="settings" notify={notify} />}
+        {currentKey === 'integrations' && <SimpleListAdminModule kind="integrations" notify={notify} />}
+        {currentKey === 'audit' && <SimpleListAdminModule kind="audit" notify={notify} />}
+        {currentKey === 'security' && <SimpleListAdminModule kind="security" notify={notify} />}
+        {currentKey === 'election' && <ElectionComplianceModule notify={notify} />}
       </main>
     </div>
   );
