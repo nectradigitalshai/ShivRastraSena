@@ -20,6 +20,7 @@ export function AppProvider({ children }) {
   const [lang, setLangState] = useState('en');
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
   const [siteSettings, setSiteSettings] = useState({});
   const [cmsPages, setCmsPages] = useState({});
 
@@ -48,6 +49,9 @@ export function AppProvider({ children }) {
     if (savedLang && VALID_LANG_CODES.has(savedLang)) {
       setLangState(savedLang);
       document.documentElement.lang = savedLang;
+    }
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('srs_admin_unlocked') === '1') {
+      setAdminUnlocked(true);
     }
     const cached = getStoredUser();
     if (cached) setUser(cached);
@@ -80,6 +84,16 @@ export function AppProvider({ children }) {
     setLangState(next);
   };
 
+  const unlockAdmin = () => {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('srs_admin_unlocked', '1');
+    setAdminUnlocked(true);
+  };
+
+  const lockAdmin = () => {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('srs_admin_unlocked');
+    setAdminUnlocked(false);
+  };
+
   const loginSuccess = (token, userData) => {
     setToken(token);
     setStoredUser(userData);
@@ -91,6 +105,7 @@ export function AppProvider({ children }) {
     setToken(null);
     setStoredUser(null);
     setUser(null);
+    lockAdmin();
   };
 
   const isAdmin = Boolean(
@@ -101,7 +116,7 @@ export function AppProvider({ children }) {
   );
 
   return (
-    <AppContext.Provider value={{ lang, setLang, t: getDict(lang), user, authReady, isAdmin, loginSuccess, logout, siteSettings, refreshSiteSettings, cmsPages, refreshCmsPages }}>
+    <AppContext.Provider value={{ lang, setLang, t: getDict(lang), user, authReady, isAdmin, adminUnlocked, unlockAdmin, lockAdmin, loginSuccess, logout, siteSettings, refreshSiteSettings, cmsPages, refreshCmsPages }}>
       {children}
     </AppContext.Provider>
   );

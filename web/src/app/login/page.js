@@ -16,7 +16,7 @@ const DEMO_ACCOUNTS = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const { lang, loginSuccess, cmsPages } = useApp();
+  const { lang, loginSuccess, unlockAdmin, cmsPages } = useApp();
   const pageMeta = cmsPages?.PAGE_LOGIN;
   const [mode, setMode] = useState('password');
   const [identifier, setIdentifier] = useState('');
@@ -32,7 +32,8 @@ export default function LoginPage() {
     try {
       const d = await apiFetch('/auth/login', { method: 'POST', body: { identifier, password } });
       loginSuccess(d.token, d.user);
-      const isAdm = d.user.roles?.some((r) => r !== 'MEMBER');
+      const isAdm = Boolean(d.user.has_cms_access || d.user.roles?.some((r) => r !== 'MEMBER'));
+      if (isAdm) unlockAdmin();
       router.push(isAdm ? '/admin' : '/member');
     } catch (e2) { setErr(e2.message); }
   };
@@ -51,7 +52,9 @@ export default function LoginPage() {
     try {
       const d = await apiFetch('/auth/otp/verify', { method: 'POST', body: { mobile, otp, purpose: 'LOGIN' } });
       loginSuccess(d.token, d.user);
-      router.push(d.user.roles?.some((r) => r !== 'MEMBER') ? '/admin' : '/member');
+      const isAdm = Boolean(d.user.has_cms_access || d.user.roles?.some((r) => r !== 'MEMBER'));
+      if (isAdm) unlockAdmin();
+      router.push(isAdm ? '/admin' : '/member');
     } catch (e2) { setErr(e2.message); }
   };
 

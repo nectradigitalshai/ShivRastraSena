@@ -5,8 +5,10 @@ import {
   LayoutDashboard, Users, UserPlus, Award, Map, Building2, Landmark, Layers, Home,
   Briefcase, Grid, CreditCard, Calendar, PhoneCall, MessageSquare, CheckSquare, QrCode,
   Image as ImageIcon, MessagesSquare, HeartHandshake, MessageSquareWarning, Newspaper,
-  Bell, BarChart3, Shield, Globe, Smartphone, Plug, FileClock, Lock, Vote
+  Bell, BarChart3, Shield, Globe, Smartphone, Plug, FileClock, Lock, Vote,
+  KeyRound, Eye, EyeOff, ShieldCheck, ArrowRight, Loader2
 } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
 import { useApp } from '@/lib/context';
 import { DashboardModule, TempMembershipModule, FinalMembershipModule, OrgHierarchyModule } from '@/components/admin/CoreModules';
 import { AppointmentsModule, VacanciesModule, EventsModule, AiCallingModule, WhatsAppModule, RsvpAttendanceModule } from '@/components/admin/OrgEventCommsModules';
@@ -49,8 +51,160 @@ const MODULES = [
   ['election', '★ Election Compliance', Vote],
 ];
 
+const ADMIN_ROLES = [
+  'SUPER_ADMIN', 'NATIONAL_ADMIN', 'STATE_ADMIN', 'DISTRICT_ADMIN',
+  'ASSEMBLY_ADMIN', 'MANDAL_ADMIN', 'WARD_ADMIN', 'MEDIA_INCHARGE', 'CMS_EDITOR',
+];
+
+function AdminLoginGate({ existingAdmin, onUnlocked }) {
+  const { lang, loginSuccess, unlockAdmin } = useApp();
+  const isHi = lang === 'hi';
+  const [identifier, setIdentifier] = useState(existingAdmin?.mobile || '');
+  const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
+
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setLoading(true);
+    try {
+      const d = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: { identifier: identifier.trim(), password },
+      });
+      const hasAdminRole = Boolean(
+        d.user?.has_cms_access || d.user?.roles?.some((r) => ADMIN_ROLES.includes(r))
+      );
+      if (!hasAdminRole) {
+        setErr(
+          isHi
+            ? 'इस खाते के पास एडमिन अधिकार नहीं हैं। कृपया एडमिन ID एवं पासवर्ड दर्ज करें।'
+            : 'This account does not have Admin privileges. Please enter an Admin ID & Password.'
+        );
+        return;
+      }
+      loginSuccess(d.token, d.user);
+      unlockAdmin();
+      setPassword('');
+      onUnlocked?.();
+    } catch (e2) {
+      setErr(
+        e2.message || (isHi ? 'गलत एडमिन ID या पासवर्ड।' : 'Invalid Admin ID or Password.')
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-14">
+      <div className="srs-3d-form-shell overflow-hidden">
+        <div className="srs-3d-form-crown" />
+        <div className="bg-gradient-to-br from-[#4A0B13] via-[#5E111B] to-[#31050A] px-6 py-7 text-center text-[#FFF4DC]">
+          <img
+            src="/logo.webp"
+            alt="Shiv Rashtra Sena"
+            className="mx-auto mb-3 h-14 w-14 object-contain drop-shadow"
+          />
+          <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-[#C8A15A]/60 bg-black/25 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F5D696]">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {isHi ? 'सुरक्षित एडमिन प्रवेश' : 'Secure Admin Access'}
+          </div>
+          <h1 suppressHydrationWarning className="mt-1 text-2xl font-extrabold">
+            {isHi ? 'एडमिन पैनल लॉगिन' : 'Admin Panel Login'}
+          </h1>
+          <p className="mt-1 text-xs text-[#E2CFAF]">
+            {isHi
+              ? 'केंद्रीय एडमिन पैनल खोलने के लिए अपनी एडमिन ID एवं पासवर्ड दर्ज करें।'
+              : 'Enter your Admin ID (Mobile or Email) and Password to access the Central Admin Panel.'}
+          </p>
+        </div>
+
+        <form onSubmit={handleAdminLogin} className="space-y-4 p-6 md:p-7">
+          {existingAdmin && (
+            <div className="rounded-lg border border-[#E2BB80] bg-[#FFF8E6] px-3 py-2 text-[11px] font-medium text-[#6E4938]">
+              {isHi
+                ? `सत्र सत्यापन: ${existingAdmin.full_name} के लिए कृपया पासवर्ड पुनः दर्ज करें या दूसरा एडमिन ID भरें।`
+                : `Session verification: Please enter password for ${existingAdmin.full_name} or sign in with another Admin ID.`}
+            </div>
+          )}
+
+          {err && (
+            <div className="rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700">
+              {err}
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#4A0B13]">
+              {isHi ? 'एडमिन ID (मोबाइल नंबर या ईमेल) *' : 'Admin ID (Mobile Number or Email) *'}
+            </label>
+            <input
+              required
+              autoComplete="username"
+              className="srs-input-3d notranslate"
+              translate="no"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder={isHi ? 'मोबाइल नंबर या ईमेल दर्ज करें' : 'Enter mobile number or email'}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#4A0B13]">
+              {isHi ? 'पासवर्ड *' : 'Password *'}
+            </label>
+            <div className="relative">
+              <input
+                required
+                type={showPass ? 'text' : 'password'}
+                autoComplete="current-password"
+                className="srs-input-3d pr-10"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                aria-label={showPass ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPass((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#7E4D37] hover:text-[#4A0B13]"
+              >
+                {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-primary w-full py-3 text-sm"
+          >
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+            {loading
+              ? (isHi ? 'सत्यापित हो रहा है...' : 'Verifying...')
+              : (isHi ? 'एडमिन पैनल खोलें' : 'Sign In to Admin Panel')}
+            {!loading && <ArrowRight className="h-4 w-4" />}
+          </button>
+
+          <div className="flex items-center justify-between border-t border-[#E2BB80]/45 pt-3 text-[11px] text-[#7E4D37]">
+            <Link href="/" className="font-semibold hover:text-[#EE6600]">
+              {isHi ? '← होमपेज पर जाएँ' : '← Back to Website'}
+            </Link>
+            <Link href="/login" className="font-semibold text-[#C24B00] hover:underline">
+              {isHi ? 'OTP / सदस्य लॉगिन' : 'Member / OTP Login'}
+            </Link>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminPage() {
-  const { user, authReady, isAdmin } = useApp();
+  const { user, authReady, isAdmin, adminUnlocked, lockAdmin } = useApp();
   const [active, setActive] = useState('dashboard');
   const [toast, setToast] = useState(null);
 
@@ -60,16 +214,12 @@ export default function AdminPage() {
   };
 
   if (!authReady) return <div className="p-10 text-center text-sm text-slate-500">Loading admin console...</div>;
-  if (!user || !isAdmin) {
+  if (!user || !isAdmin || !adminUnlocked) {
     return (
-      <div className="mx-auto max-w-md px-4 py-16 text-center">
-        <div className="card p-8 space-y-3">
-          <Lock className="mx-auto h-10 w-10 text-saffron-600" />
-          <h1 suppressHydrationWarning className="text-xl font-bold text-navy-900">Admin Access Required</h1>
-          <p className="text-xs text-slate-600">Sign in with Super Admin, National, State, District or Media role to manage the central console.</p>
-          <Link href="/login" className="btn-primary">Sign In</Link>
-        </div>
-      </div>
+      <AdminLoginGate
+        existingAdmin={user && isAdmin ? user : null}
+        onUnlocked={() => setActive('dashboard')}
+      />
     );
   }
 
@@ -89,8 +239,20 @@ export default function AdminPage() {
       <aside className="w-full shrink-0 lg:w-64">
         <div className="card overflow-hidden">
           <div className="bg-navy-900 p-4 text-white">
-            <div className="text-xs font-semibold text-amber-300">{user.primary_role}</div>
-            <div className="truncate text-sm font-bold">{user.full_name}</div>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-amber-300">{user.primary_role}</div>
+                <div className="truncate text-sm font-bold">{user.full_name}</div>
+              </div>
+              <button
+                type="button"
+                onClick={lockAdmin}
+                title="Lock Admin Panel / Re-enter ID & Password"
+                className="shrink-0 rounded-lg border border-amber-300/40 bg-white/10 p-1.5 text-amber-200 transition hover:bg-white/20 hover:text-white"
+              >
+                <Lock className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
           <nav className="max-h-[72vh] space-y-0.5 overflow-y-auto p-2">
             {visibleModules.map(([key, label, Icon]) => (
