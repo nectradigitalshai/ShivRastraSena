@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, X, LogOut, LayoutDashboard, User } from 'lucide-react';
 import { useApp } from '@/lib/context';
 import { resolveNavMenu } from '@/lib/navPages';
@@ -32,6 +32,10 @@ export default function Navbar() {
   const ribbonSuffix = siteSettings.ribbon_suffix_hi || 'राष्ट्रीय मुख्यालय से ग्राम पंचायत तक';
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   const hasNativeDict = Boolean(LANGUAGE_DICT[lang]);
   const links = resolveNavMenu(siteSettings)
@@ -68,18 +72,18 @@ export default function Navbar() {
       {/* Royal Deep Maroon Bar with antique gold trim — responsive across ALL 26 Indian scripts */}
       <div className="border-b-2 border-[#C8A15A]/70 bg-gradient-to-r from-[#3A070E] via-[#4A0B13] to-[#3A070E] text-white">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5">
-          {/* Brand Logo + Title */}
-          <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
+          {/* Brand Logo + Title — flexibly truncates down to 320px phones */}
+          <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5 xl:flex-none xl:shrink-0">
             <img
               src="/logo.webp"
               alt="Shiv Rashtra Sena Logo"
               className="h-9 w-9 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(255,180,50,0.35)] sm:h-11 sm:w-11"
             />
-            <div className="min-w-0 max-w-[155px] sm:max-w-[210px] xl:max-w-[185px] 2xl:max-w-none">
+            <div className="min-w-0 xl:max-w-[185px] 2xl:max-w-none">
               <div className="truncate text-sm font-extrabold leading-tight tracking-wide text-[#FFF4DC] sm:text-base">
                 {brandName}
               </div>
-              <div className="truncate text-[9px] font-medium leading-snug text-[#E2BB80] sm:text-[10px]">
+              <div className="hidden truncate text-[9px] font-medium leading-snug text-[#E2BB80] min-[360px]:block sm:text-[10px]">
                 {brandSubtitle}
               </div>
             </div>

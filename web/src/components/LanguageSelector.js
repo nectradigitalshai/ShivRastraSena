@@ -68,7 +68,7 @@ export default function LanguageSelector({ mobile = false, compact = false, onSe
       >
         <span className="inline-flex min-w-0 items-center gap-1 sm:gap-1.5">
           <Globe className={`h-3.5 w-3.5 shrink-0 text-[#F5D696] ${translating ? 'animate-spin' : ''}`} />
-          <span className={mobile ? 'truncate' : compact ? 'max-w-[78px] truncate sm:max-w-[110px] 2xl:max-w-[140px]' : 'max-w-[150px] truncate'}>
+          <span className={mobile ? 'truncate' : compact ? 'max-w-[58px] truncate sm:max-w-[110px] 2xl:max-w-[140px]' : 'max-w-[150px] truncate'}>
             {mobile ? `${activeMeta.native} (${activeMeta.name})` : activeMeta.native}
           </span>
         </span>
