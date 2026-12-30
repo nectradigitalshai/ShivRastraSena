@@ -227,7 +227,10 @@ export default function AutoTranslator() {
               if (typeof rawTranslated !== 'string') continue;
               const translated = stripMarkup(rawTranslated);
               if (!translated) continue;
-              clientCache.set(`${target}::${origTrim}`, translated);
+              // Only cache real translations so a transient network hiccup never sticks English forever
+              if (translated !== origTrim) {
+                clientCache.set(`${target}::${origTrim}`, translated);
+              }
 
               for (const { node, origRaw } of (pendingText.get(origTrim) || [])) {
                 if (!node.isConnected) continue;
